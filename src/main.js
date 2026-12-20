@@ -444,6 +444,8 @@ if(active)for(const e of enemies){if(!e.alive)continue;
   e.legs[0].rotation.x=talking?0:-gait*.58;e.legs[1].rotation.x=talking?0:gait*.58;
   e.g.position.y=e.home.y+(e.state==='hide'?0:Math.abs(gait)*.035);
   const dx=e.g.position.x-camera.position.x,dz=e.g.position.z-camera.position.z,dist=Math.hypot(dx,dz);
+  // Avoid drawing distant classmates on lower-powered Android phones.
+  e.g.visible=dist<68;
   if(dist<11&&(e.state==='wander'||e.state==='talk')){
     const choice=Math.random();
     e.state=choice<.38?'hide':choice<.83?'flee':'freeze';
