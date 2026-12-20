@@ -167,11 +167,12 @@ weaponModels[2].visible=true;
 const enemies=[];
 const npcSpawnRegistry=[];
 function registerNpcRoom(name,cx,cz,w,d,count=10,floorY=0){
- const cols=5,rows=Math.ceil(count/cols);
+ // Narrow classrooms use two columns and several rows so ten people do not overlap.
+ const cols=w<5?2:w<9?3:5,rows=Math.ceil(count/cols);
  for(let i=0;i<count;i++){
   const col=i%cols,row=Math.floor(i/cols);
-  const x=cx-w*.34+col*(w*.68/Math.max(1,cols-1));
-  const z=cz-d*.28+row*(d*.56/Math.max(1,rows-1));
+  const x=cols===1?cx:cx-w*.3+col*(w*.6/(cols-1));
+  const z=cz-d*.36+row*(d*.72/Math.max(1,rows-1));
   npcSpawnRegistry.push({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+String(i+1).padStart(2,'0'),room:name,x,z,y:floorY});
  }
 }
