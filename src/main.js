@@ -522,7 +522,21 @@ for(const classmates of classmatesByRoom.values()){
  }
 }
 // Interior geometry is built from the uploaded two-level floorplan.\n// Trunk pickup props.
-const pickupGroup=new THREE.Group();pickupGroup.position.set(0,0,18);scene.add(pickupGroup);box(0,1.3,0,2.3,.18,1.0,mats.dark,pickupGroup);box(-.6,1.55,0,.18,.25,.18,mats.trim,pickupGroup);
+const pickupGroup=new THREE.Group();pickupGroup.position.set(0,0,33.35);scene.add(pickupGroup);
+ // Trunk display tray with all three weapons clearly laid out and visible from behind.
+ box(0,1.08,0,2.35,.16,1.42,mats.dark,pickupGroup);
+ box(-.78,1.19,0,.08,.08,1.3,mats.trim,pickupGroup);box(.78,1.19,0,.08,.08,1.3,mats.trim,pickupGroup);
+ const displayWeapon=(x,z,type)=>{
+  const metal=new THREE.MeshLambertMaterial({color:'#34383c'}),steel=new THREE.MeshLambertMaterial({color:'#85898a'}),wood=new THREE.MeshLambertMaterial({color:'#654b38'});
+  const g=new THREE.Group();g.position.set(x,1.23,z);pickupGroup.add(g);
+  const part=(px,py,pz,w,h,d,m)=>box(px,py,pz,w,h,d,m,g);
+  if(type==='shotgun'){part(0,0,0,.16,.14,.88,metal);part(0,.02,-.5,.095,.09,.9,steel);part(0,-.09,.38,.18,.2,.3,wood);part(0,-.02,.16,.13,.12,.18,metal);}
+  if(type==='carbine'){part(0,0,0,.15,.14,.8,metal);part(0,.02,-.58,.075,.075,.92,steel);part(0,-.11,.18,.17,.25,.2,wood);part(0,-.02,.5,.16,.13,.42,wood);part(0,.1,-.48,.1,.08,.2,metal);}
+  if(type==='pistol'){part(0,0,0,.16,.13,.45,metal);part(0,.02,-.34,.075,.075,.48,steel);part(0,-.13,.12,.14,.28,.16,wood);}
+  g.rotation.y=Math.PI/2;return g;
+ };
+ const trunkShotgun=displayWeapon(-.55,-.28,'shotgun'),trunkCarbine=displayWeapon(0,-.28,'carbine'),trunkPistol=displayWeapon(.55,-.28,'pistol');
+ pickupGroup.visible=false;
 const menu=document.querySelector('#main-menu'),hud=document.querySelector('#hud');const scoreEl=document.querySelector('#score'),ammoEl=document.querySelector('#ammo'),weaponEl=document.querySelector('#weapon');
 const msg=document.createElement('div');msg.id='message';document.body.appendChild(msg);function announce(t){msg.textContent=t;msg.classList.add('show');setTimeout(()=>msg.classList.remove('show'),2200)}
 // Synthesized retro effects. Unlock the WebAudio engine directly from touch/click
@@ -733,7 +747,7 @@ function interact(){
  if(!intro){
   if(!carExit){announce('Wait for the car-exit animation.');return;}
   const d=Math.hypot(camera.position.x,camera.position.z-33.5);
-  if(d<2.4){if(!trunkOpen){trunkOpen=true;playerCar.trunk.rotation.x=.85;announce('Trunk opened. Take your weapons.');return;}announce('You collect the shotgun, carbine and pistol.');intro=true;weaponEquipped=true;setWeapon(2);pickupGroup.visible=false;}
+  if(d<2.4){if(!trunkOpen){trunkOpen=true;playerCar.trunk.rotation.x=.85;pickupGroup.visible=true;announce('Your shotgun, carbine and pistol are in the trunk. Tap USE to collect them.');return;}announce('You collect the shotgun, carbine and pistol.');intro=true;weaponEquipped=true;setWeapon(2);pickupGroup.visible=false;}
   else announce('Walk around to the back of your car.');
   return;
  }
