@@ -38,12 +38,20 @@ room(-12,-53,12,27,'AUDITORIUM LOBBY');
 room(-17,-27,18,13,'STAGE / SUPPORT');
 room(-29,-28,20,14,'MUSIC / PRACTICE');
 room(-29,-75,20,12,'SCIENCE');
-room(-10,-75,15,12,'CLASSROOMS');
-room(10,-75,20,12,'CLASSROOMS');
-room(29,-75,18,12,'CLASSROOMS');
-room(21,-57,23,15,'CLASSROOMS');
-room(21,-39,23,15,'CLASSROOMS');
-room(21,-21,23,15,'CLASSROOMS');
+// Individual classroom doors and partitions, following the repeated small-room blocks in the plan.
+function classroomRow(prefix,cx,z,count,width=7.1,depth=11.2){
+ const left=cx-(count-1)*width/2;
+ for(let i=0;i<count;i++){
+  const x=left+i*width;
+  room(x,z,width-.18,depth,prefix+' '+(i+1));
+ }
+}
+classroomRow('West Classroom',-10,-75,3,7.1,11.2);
+classroomRow('North Classroom',10,-75,3,7.1,11.2);
+classroomRow('East Classroom',29,-75,3,6.2,11.2);
+classroomRow('Upper East Classroom',21,-57,3,7.2,14.2);
+classroomRow('Middle East Classroom',21,-39,3,7.2,14.2);
+classroomRow('Lower East Classroom',21,-21,3,7.2,14.2);
 corridor(0,-17,18,12);
 room(0,-31,18,12,'CENTRAL HALL');
 room(0,-65,18,12,'CLASSROOM HALL');
@@ -92,13 +100,15 @@ function alien(spawn){
  for(let sx of [-.48,.48])box(sx,1.05,0,.18,.9,.2,mats.alien,g);
  enemies.push({g,alive:true,spawnId:spawn.id,room:spawn.room,home:new THREE.Vector3(spawn.x,spawn.y,spawn.z),phase:enemies.length*.73,state:'wander',hideUntil:0});
 }
-// Ten fixed, remembered alien spawn positions in every classroom shown on the main-level plan.
-registerNpcRoom('Classroom West',-10,-75,15,12,10);
-registerNpcRoom('Classroom Center',10,-75,20,12,10);
-registerNpcRoom('Classroom East',29,-75,18,12,10);
-registerNpcRoom('Classroom Northeast',21,-57,23,15,10);
-registerNpcRoom('Classroom Mid-East',21,-39,23,15,10);
-registerNpcRoom('Classroom South-East',21,-21,23,15,10);
+// Ten fixed alien spawns in each of the 18 individual classrooms represented by the repeated room blocks.
+for(let i=0;i<3;i++){
+ registerNpcRoom('West Classroom '+(i+1),-17.1+i*7.1,-75,6.8,10.8,10);
+ registerNpcRoom('North Classroom '+(i+1),2.9+i*7.1,-75,6.8,10.8,10);
+ registerNpcRoom('East Classroom '+(i+1),22.8+i*6.2,-75,5.9,10.8,10);
+ registerNpcRoom('Upper East Classroom '+(i+1),13.8+i*7.2,-57,6.9,13.8,10);
+ registerNpcRoom('Middle East Classroom '+(i+1),13.8+i*7.2,-39,6.9,13.8,10);
+ registerNpcRoom('Lower East Classroom '+(i+1),13.8+i*7.2,-21,6.9,13.8,10);
+}
 // Additional fixed populations in the other named spaces on the blueprint.
 registerNpcRoom('Library',-29,-53,20,28,6);
 registerNpcRoom('Auditorium Lobby',-12,-53,12,27,4);
