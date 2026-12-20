@@ -286,6 +286,19 @@ registerNpcRoom('Lower East Rooms',29,-75,16,10,5,lowerY);
 registerNpcRoom('Lower Northeast Rooms',21,-57,21,13,6,lowerY);
 registerNpcRoom('Lower Southeast Rooms',21,-39,21,13,6,lowerY);
 for(const spawn of npcSpawnRegistry)enemy(spawn);
+// A few classmates begin in small conversations; they separate when the player gets close.
+const classmatesByRoom=new Map();
+for(const classmate of enemies){
+ if(!classmatesByRoom.has(classmate.room))classmatesByRoom.set(classmate.room,[]);
+ classmatesByRoom.get(classmate.room).push(classmate);
+}
+for(const classmates of classmatesByRoom.values()){
+ if(classmates.length>=4){
+  const first=classmates[1],second=classmates[2];
+  first.state='talk';second.state='talk';
+  first.talkPartner=second.g.position;second.talkPartner=first.g.position;
+ }
+}
 // Interior geometry is built from the uploaded two-level floorplan.\n// Trunk pickup props.
 const pickupGroup=new THREE.Group();pickupGroup.position.set(0,0,18);scene.add(pickupGroup);box(0,1.3,0,2.3,.18,1.0,mats.dark,pickupGroup);box(-.6,1.55,0,.18,.25,.18,mats.trim,pickupGroup);
 const menu=document.querySelector('#main-menu'),hud=document.querySelector('#hud');const scoreEl=document.querySelector('#score'),ammoEl=document.querySelector('#ammo'),weaponEl=document.querySelector('#weapon');
@@ -422,12 +435,14 @@ function blocked(x,z,floorY=currentFloor*lowerY){
 let last=performance.now(),nextFootstep=0;function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.04);last=now;if(active){camera.rotation.order='YXZ';camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?54:82,Math.min(1,dt*10));camera.updateProjectionMatrix();weaponRecoil=THREE.MathUtils.lerp(weaponRecoil,0,Math.min(1,dt*13));weaponRig.position.set(.42,aiming?-.48:-.38+weaponRecoil*.035,aiming?-.92:-.82+weaponRecoil*.16);weaponRig.rotation.x=-weaponRecoil*.12;camera.rotation.set(player.pitch,player.yaw,0);if(!carExit){const t=THREE.MathUtils.clamp((now-exitStarted)/2200,0,1);camera.position.set(2.5*t,1.7,30+Math.sin(t*Math.PI)*.25);if(t>=1){carExit=true;announce('Go to the trunk. Tap USE to open it, then USE again to collect your weapons.');}}else{const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveZ;const str=(keys.has('d')?1:0)-(keys.has('a')?1:0)+moveX;const speed=aiming?5.2:7;if(intro&&(Math.abs(f)+Math.abs(str)>.18)&&now>nextFootstep){sound('step');nextFootstep=now+390;}const nx=camera.position.x+(Math.sin(player.yaw)*f+Math.cos(player.yaw)*str)*speed*dt;const nz=camera.position.z+(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*str)*speed*dt;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz;if(!intro)pickupGroup.rotation.y=Math.sin(now*.001)*.025;}}
 if(active)for(const e of enemies){if(!e.alive)continue;
   const moving=e.state==='wander'||e.state==='flee';
-  const gait=moving?Math.sin(now*.008+e.phase):0;
-  e.arms[0].rotation.x=gait*.52;e.arms[1].rotation.x=-gait*.52;
+  const talking=e.state==='talk';
+  const gait=moving||talking?Math.sin(now*(talking?.0035:.008)+e.phase):0;
+  e.arms[0].rotation.x=talking?gait*.24:gait*.52;e.arms[1].rotation.x=talking?-gait*.24:-gait*.52;
+  if(talking&&e.talkPartner)e.g.rotation.y=Math.atan2(e.talkPartner.x-e.g.position.x,e.talkPartner.z-e.g.position.z);
   e.legs[0].rotation.x=-gait*.58;e.legs[1].rotation.x=gait*.58;
   e.g.position.y=e.home.y+(e.state==='hide'?0:Math.abs(gait)*.035);
   const dx=e.g.position.x-camera.position.x,dz=e.g.position.z-camera.position.z,dist=Math.hypot(dx,dz);
-  if(dist<11&&e.state==='wander'){
+  if(dist<11&&(e.state==='wander'||e.state==='talk')){
     const choice=Math.random();
     e.state=choice<.38?'hide':choice<.83?'flee':'freeze';
     e.hideUntil=now+7000;e.hideCheckAt=now+10000;e.panicUntil=now+3500;
