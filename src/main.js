@@ -351,12 +351,37 @@ function applyControlSettings(){
  document.querySelectorAll('#controls button,#joystick').forEach(el=>{el.style.touchAction=controlMoveMode?'none':'none';el.draggable=controlMoveMode;el.style.outline=controlMoveMode?'2px dashed #c9a7ff':'';});
 }
 function saveControlSettings(){
- const data={volume:volumeControl.value,size:sizeControl.value,opacity:opacityControl.value,hitColor:hitColorControl.value,quality:graphicsQuality.value,positions:{}};
- document.querySelectorAll('#controls button,#joystick').forEach(el=>{const r=el.getBoundingClientRect();data.positions[el.id]={left:r.left/innerWidth,top:r.top/innerHeight};});
+ let previous={};
+ try{previous=JSON.parse(localStorage.getItem('shooter-controls-v1')||'{}')||{};}catch(e){}
+ const positions={...(previous.positions||{})};
+ // Settings can be opened from the main menu while the HUD is hidden.
+ // Hidden controls report a zero-sized rectangle at (0,0); never save that as their layout.
+ if(!hud.hidden){
+  const bounds=document.querySelector('#controls').getBoundingClientRect();
+  document.querySelectorAll('#controls button,#joystick').forEach(el=>{
+   const r=el.getBoundingClientRect();
+   if(r.width>0&&r.height>0&&bounds.width>0&&bounds.height>0){
+    positions[el.id]={left:(r.left-bounds.left)/bounds.width,top:(r.top-bounds.top)/bounds.height};
+   }
+  });
+ }
+ const data={volume:volumeControl.value,size:sizeControl.value,opacity:opacityControl.value,hitColor:hitColorControl.value,quality:graphicsQuality.value,positions};
  try{localStorage.setItem('shooter-controls-v1',JSON.stringify(data));}catch(e){}
 }
 function loadControlSettings(){
- try{const d=JSON.parse(localStorage.getItem('shooter-controls-v1')||'null');if(!d)return;volumeControl.value=d.volume??22;sizeControl.value=d.size??100;opacityControl.value=d.opacity??75;hitColorControl.value=d.hitColor??'#174b2b';graphicsQuality.value=d.quality??'low';applyGraphicsQuality();for(const [id,p] of Object.entries(d.positions||{})){const el=document.getElementById(id);if(el){el.style.left=(p.left*100)+'%';el.style.top=(p.top*100)+'%';el.style.right='auto';el.style.bottom='auto';}}}catch(e){}
+ try{
+  const d=JSON.parse(localStorage.getItem('shooter-controls-v1')||'null');if(!d)return;
+  volumeControl.value=d.volume??22;sizeControl.value=d.size??100;opacityControl.value=d.opacity??75;hitColorControl.value=d.hitColor??'#174b2b';graphicsQuality.value=d.quality??'low';applyGraphicsQuality();
+  const entries=Object.entries(d.positions||{});
+  // Older versions accidentally saved every hidden control at (0,0). Ignore that corrupt layout.
+  const allAtOrigin=entries.length>0&&entries.every(([,p])=>Number(p.left)===0&&Number(p.top)===0);
+  if(!allAtOrigin)for(const [id,p] of entries){
+   const el=document.getElementById(id);
+   if(el&&Number.isFinite(Number(p.left))&&Number.isFinite(Number(p.top))&&p.left>=0&&p.left<=1&&p.top>=0&&p.top<=1){
+    el.style.left=(p.left*100)+'%';el.style.top=(p.top*100)+'%';el.style.right='auto';el.style.bottom='auto';
+   }
+  }
+ }catch(e){}
  applyControlSettings();
 }
 const openSettings=()=>{settingsPanel.hidden=false;loadControlSettings();};document.querySelector('#settings').onclick=openSettings;document.querySelector('#customize-controls').onclick=openSettings;
