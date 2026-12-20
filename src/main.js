@@ -171,25 +171,7 @@ function sound(type){
   }
  }catch(e){}
 }
-let musicTimer=null,musicStep=0;
-function stopMusic(){if(musicTimer!==null){clearInterval(musicTimer);musicTimer=null;}}
-function startMusic(){
- try{
-  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  if(!audioCtx)audioCtx=new AC();if(audioCtx.state==='suspended')audioCtx.resume();
-  if(musicTimer!==null)return;
-  const notes=[110,0,164.81,0,196,0,164.81,0,130.81,0,164.81,0,220,0,196,0,110,0,164.81,0,196,0,261.63,0,220,0,196,0,164.81,0,130.81,0];
-  musicStep=0;
-  musicTimer=setInterval(()=>{
-   if(!active||!audioCtx||audioCtx.state!=='running')return;
-   const hz=notes[musicStep++%notes.length];if(!hz||masterVolume<=0)return;
-   const t=audioCtx.currentTime+.015,o=audioCtx.createOscillator(),g=audioCtx.createGain();
-   o.type='square';o.frequency.setValueAtTime(hz,t);g.gain.setValueAtTime(masterVolume*.075,t);g.gain.exponentialRampToValueAtTime(.001,t+.145);
-   o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.15);
-  },165);
- }catch(e){}
-}
-function start(){setAiming(false);menu.hidden=true;hud.hidden=false;active=true;startMusic();intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';setWeapon(2);playerCar.trunk.rotation.x=0;pickupGroup.visible=true;for(const e of enemies){e.alive=true;e.state='wander';e.hideUntil=0;e.panicUntil=0;e.g.position.copy(e.home);e.g.scale.set(1,1,1);scene.add(e.g);}currentFloor=0;camera.position.set(0,1.35,30);player.yaw=0;player.pitch=0;announce('You park beside the school. Getting out of the car...');}
+function start(){setAiming(false);menu.hidden=true;hud.hidden=false;active=true;intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';setWeapon(2);playerCar.trunk.rotation.x=0;pickupGroup.visible=true;for(const e of enemies){e.alive=true;e.state='wander';e.hideUntil=0;e.panicUntil=0;e.g.position.copy(e.home);e.g.scale.set(1,1,1);scene.add(e.g);}currentFloor=0;camera.position.set(0,1.35,30);player.yaw=0;player.pitch=0;announce('You park beside the school. Getting out of the car...');}
 document.querySelector('#new-game').onclick=start;document.querySelector('#continue-game').onclick=()=>{if(active){menu.hidden=true;hud.hidden=false}};const settingsPanel=document.querySelector('#settings-panel');
 const volumeControl=document.querySelector('#volume-control'),sizeControl=document.querySelector('#size-control'),opacityControl=document.querySelector('#opacity-control'),moveControl=document.querySelector('#move-controls');
 let controlMoveMode=false;
