@@ -11,7 +11,16 @@ function cyl(x,y,z,r,h,material,group=scene){const m=new THREE.Mesh(new THREE.Cy
 function label(text,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#20313b';ctx.fillRect(0,0,512,128);ctx.fillStyle='#f5f0df';ctx.font='bold 58px sans-serif';ctx.textAlign='center';ctx.fillText(text,256,82);const tex=new THREE.CanvasTexture(c);const m=new THREE.Mesh(new THREE.PlaneGeometry(5,1.25),new THREE.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);scene.add(m)}
 // Outdoor grounds and a marked, generously spaced parking lot.
 box(0,-.18,0,180,.3,180,mats.grass);box(0,-.02,10,76,.12,94,mats.asphalt);
-for(let x=-34;x<=34;x+=6){box(x,.045,10,.12,.025,80,mats.yellow);}
+for(let row=0;row<5;row++){
+ const z=30+row*12;
+ for(let col=0;col<9;col++){
+  const x=-30+col*7.5;
+  box(x-3.45,.055,z,.08,.025,8.5,mats.yellow);
+  if(col===8)box(x+3.45,.055,z,.08,.025,8.5,mats.yellow);
+ }
+}
+box(0,.06,58,76,.04,1.1,mats.trim);
+label('PARKING LOT',0,1.5,63);
 // Blueprint-based school layout: only the main-level and lower-level areas shown in the uploaded plan.
 const schoolFloor=mats.concrete;
 function roomFloor(x,z,w,d,y=0){box(x,y-.12,z,w,.22,d,schoolFloor);}
@@ -64,8 +73,42 @@ const carColors=['#526a83','#8b443a','#c4c2b8','#48514b','#9a805b','#405e68','#6
 for(let row=0;row<5;row++)for(let col=0;col<9;col++){const x=-30+col*7.5,z=30+row*12;if(row===0&&col===4){playerCar=car(x,z,'#303d50');}else {const parked=car(x,z,carColors[(row*9+col)%carColors.length]);vehicleObstacles.push({x,z,rx:2.6,rz:3.9});}}
 const player={x:0,z:18,yaw:0,pitch:0,speed:0};camera.position.set(0,1.7,18);
 let active=false,intro=false,weaponIndex=2,score=0,ammo=[300,300,300],lastShot=0,carExit=false,exitStarted=0,trunkOpen=false;const weapons=['SHOTGUN','CARBINE','PISTOL'];
-const enemies=[];function alien(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(0,1.05,0,.42,1.25,mats.alien,g);const head=new THREE.Mesh(new THREE.SphereGeometry(.43,10,8),mats.alien);head.position.y=1.9;g.add(head);for(let ex of [-.17,.17]){const e=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),mats.eye);e.position.set(ex,1.98,-.36);g.add(e)}for(let sx of [-.48,.48])box(sx,1.05,0,.18,.9,.2,mats.alien,g);enemies.push({g,alive:true,home:new THREE.Vector3(x,0,z),phase:Math.random()*6,state:'wander',hideUntil:0});}
-for(let i=0;i<16;i++)alien(-25+(i%4)*16,-42-Math.floor(i/4)*7);
+const enemies=[];
+const npcSpawnRegistry=[];
+function registerNpcRoom(name,cx,cz,w,d,count=10,floorY=0){
+ const cols=5,rows=Math.ceil(count/cols);
+ for(let i=0;i<count;i++){
+  const col=i%cols,row=Math.floor(i/cols);
+  const x=cx-w*.34+col*(w*.68/Math.max(1,cols-1));
+  const z=cz-d*.28+row*(d*.56/Math.max(1,rows-1));
+  npcSpawnRegistry.push({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+String(i+1).padStart(2,'0'),room:name,x,z,y:floorY});
+ }
+}
+function alien(spawn){
+ const g=new THREE.Group();g.position.set(spawn.x,spawn.y,spawn.z);scene.add(g);
+ cyl(0,1.05,0,.42,1.25,mats.alien,g);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.43,10,8),mats.alien);head.position.y=1.9;g.add(head);
+ for(let ex of [-.17,.17]){const e=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),mats.eye);e.position.set(ex,1.98,-.36);g.add(e)}
+ for(let sx of [-.48,.48])box(sx,1.05,0,.18,.9,.2,mats.alien,g);
+ enemies.push({g,alive:true,spawnId:spawn.id,room:spawn.room,home:new THREE.Vector3(spawn.x,spawn.y,spawn.z),phase:enemies.length*.73,state:'wander',hideUntil:0});
+}
+// Ten fixed, remembered alien spawn positions in every classroom shown on the main-level plan.
+registerNpcRoom('Classroom West',-10,-75,15,12,10);
+registerNpcRoom('Classroom Center',10,-75,20,12,10);
+registerNpcRoom('Classroom East',29,-75,18,12,10);
+registerNpcRoom('Classroom Northeast',21,-57,23,15,10);
+registerNpcRoom('Classroom Mid-East',21,-39,23,15,10);
+registerNpcRoom('Classroom South-East',21,-21,23,15,10);
+// Additional fixed populations in the other named spaces on the blueprint.
+registerNpcRoom('Library',-29,-53,20,28,6);
+registerNpcRoom('Auditorium Lobby',-12,-53,12,27,4);
+registerNpcRoom('Stage Support',-17,-27,18,13,4);
+registerNpcRoom('Music Practice',-29,-28,20,14,4);
+registerNpcRoom('Gym Activity',42,-53,18,24,8);
+registerNpcRoom('Art Support',42,-28,18,20,4);
+registerNpcRoom('Band Room',42,-75,18,12,4);
+registerNpcRoom('Central Hall',0,-31,12,8,6);
+for(const spawn of npcSpawnRegistry)alien(spawn);
 // Interior geometry is built from the uploaded two-level floorplan.\n// Trunk pickup props.
 const pickupGroup=new THREE.Group();pickupGroup.position.set(0,0,18);scene.add(pickupGroup);box(0,1.3,0,2.3,.18,1.0,mats.dark,pickupGroup);box(-.6,1.55,0,.18,.25,.18,mats.trim,pickupGroup);
 const menu=document.querySelector('#main-menu'),hud=document.querySelector('#hud');const scoreEl=document.querySelector('#score'),ammoEl=document.querySelector('#ammo'),weaponEl=document.querySelector('#weapon');
