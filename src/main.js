@@ -350,7 +350,7 @@ function interact(){
  // Use the nearest school door first. Locked doors must be shot down.
  const nearbyDoor=doors.find(d=>!d.destroyed&&Math.abs(d.y-currentFloor*lowerY)<.2&&Math.hypot(camera.position.x-d.x,camera.position.z-d.z)<2.7);
  if(nearbyDoor){
-  if(nearbyDoor.locked){announce('DOOR LOCKED — SHOOT THE DOOR DOWN!');}
+  if(nearbyDoor.locked){announce('Door locked. Shoot the door down.');}
   else if(!nearbyDoor.open){nearbyDoor.open=true;nearbyDoor.group.rotation.y=-.95;announce('Door opened.');}
   else{nearbyDoor.open=false;nearbyDoor.group.rotation.y=0;announce('Door closed.');}
   return;
