@@ -28,11 +28,42 @@ try{const savedSettings=JSON.parse(localStorage.getItem('shooter-controls-v1')||
 applyGraphicsQuality();
 
 const mats={asphalt:new THREE.MeshLambertMaterial({color:'#303438',flatShading:true}),concrete:new THREE.MeshLambertMaterial({color:'#99968b',flatShading:true}),grass:new THREE.MeshLambertMaterial({color:'#4b6247',flatShading:true}),brick:new THREE.MeshLambertMaterial({color:'#9b8c78',flatShading:true}),trim:new THREE.MeshLambertMaterial({color:'#d0c5ad',flatShading:true}),glass:new THREE.MeshLambertMaterial({color:'#3c5964'}),dark:new THREE.MeshLambertMaterial({color:'#171c20'}),yellow:new THREE.MeshLambertMaterial({color:'#c5a447'}),green:new THREE.MeshLambertMaterial({color:'#82968a'}),wood:new THREE.MeshLambertMaterial({color:'#70543d'}),hallway:new THREE.MeshLambertMaterial({color:'#967052'}),enemy:new THREE.MeshLambertMaterial({color:'#788f78',flatShading:true})};
+ // Procedural repeating ground textures keep the school detailed without downloading image assets.
+ function groundTexture(kind){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+  const ctx=canvas.getContext('2d');
+  const base={grass:'#536b48',asphalt:'#35383a',concrete:'#aaa69a',hallway:'#896b50'}[kind];
+  ctx.fillStyle=base;ctx.fillRect(0,0,256,256);
+  let seed=kind==='grass'?41:kind==='asphalt'?83:kind==='concrete'?127:169;
+  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+  if(kind==='grass'){
+   for(let i=0;i<1900;i++){const x=rand()*256,y=rand()*256;ctx.fillStyle=rand()>.5?'rgba(142,157,91,.34)':'rgba(24,48,29,.38)';ctx.fillRect(x,y,1+rand()*3,2+rand()*5);}
+   for(let i=0;i<42;i++){ctx.fillStyle='rgba(30,52,29,.18)';ctx.beginPath();ctx.arc(rand()*256,rand()*256,2+rand()*9,0,Math.PI*2);ctx.fill();}
+  }else if(kind==='asphalt'){
+   for(let i=0;i<2600;i++){const v=Math.floor(65+rand()*90);ctx.fillStyle='rgba('+v+','+v+','+v+',.28)';ctx.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2);}
+   ctx.strokeStyle='rgba(18,20,21,.45)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(22,34);ctx.lineTo(38,47);ctx.lineTo(34,63);ctx.moveTo(188,170);ctx.lineTo(177,184);ctx.lineTo(184,201);ctx.stroke();
+  }else if(kind==='concrete'){
+   for(let i=0;i<1300;i++){const v=rand()>.5?75:220;ctx.fillStyle='rgba('+v+','+v+','+v+',.22)';ctx.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2);}
+   ctx.strokeStyle='rgba(75,72,65,.2)';ctx.lineWidth=2;ctx.strokeRect(1,1,254,254);
+  }else{
+   for(let y=0;y<256;y+=64)for(let x=0;x<256;x+=64){ctx.strokeStyle='rgba(40,27,18,.24)';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,62,62);}
+   for(let i=0;i<700;i++){ctx.fillStyle='rgba(35,24,16,.16)';ctx.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2);}
+  }
+  const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestMipmapLinearFilter;tex.generateMipmaps=true;return tex;
+ }
+ mats.asphalt.map=groundTexture('asphalt');mats.grass.map=groundTexture('grass');mats.concrete.map=groundTexture('concrete');mats.hallway.map=groundTexture('hallway');
+ function texturedFloor(x,z,w,d,y,material){
+  const g=new THREE.PlaneGeometry(w,d);
+  const uv=g.attributes.uv;
+  for(let i=0;i<uv.count;i++){uv.setXY(i,uv.getX(i)*w/4,uv.getY(i)*d/4);}
+  g.attributes.uv.needsUpdate=true;
+  const mesh=new THREE.Mesh(g,material);mesh.rotation.x=-Math.PI/2;mesh.position.set(x,y,z);scene.add(mesh);return mesh;
+ }
 function box(x,y,z,w,h,d,material,group=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);group.add(m);return m}
 function cyl(x,y,z,r,h,material,group=scene){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,10),material);m.position.set(x,y,z);group.add(m);return m}
 function label(){/* Floating room and area labels intentionally disabled. */}
 // Outdoor grounds and a marked, generously spaced parking lot.
-box(0,-.18,0,180,.3,180,mats.grass);box(0,-.02,10,76,.12,94,mats.asphalt);
+texturedFloor(0,0,180,180,-.025,mats.grass);texturedFloor(0,10,76,94,.045,mats.asphalt);
 for(let row=0;row<5;row++){
  const z=30+row*12;
  for(let col=0;col<9;col++){
@@ -46,7 +77,7 @@ label('PARKING LOT',0,1.5,63);
 // Blueprint-based school layout: only the main-level and lower-level areas shown in the uploaded plan.
 const schoolFloor=mats.concrete;
 const ceilingMaterial=new THREE.MeshLambertMaterial({color:'#777b79',flatShading:true});
-function roomFloor(x,z,w,d,y=0){box(x,y-.12,z,w,.22,d,schoolFloor);}
+function roomFloor(x,z,w,d,y=0){texturedFloor(x,z,w,d,y+.002,schoolFloor);}
 const solidWalls=[];
 const doors=[];
 function wall(x,z,w,d,h=3.2,floorY=0){
@@ -185,7 +216,7 @@ box(0,.02,-9,16,.12,8,mats.concrete);
  doors.push({group:entranceController,room:'Main Entrance',x:0,z:frontZ,y:0,doorWidth:3.6,open:false,locked:false,destroyed:false,health:3});
  solidWalls.push({x:-5,z:frontZ,y:0,rx:3.05,rz:.35},{x:5,z:frontZ,y:0,rx:3.05,rz:.35});
  box(0,3.35,-13,16,.2,8,ceilingMaterial);
- box(0,.13,-14.1,5.2,.18,1.8,mats.concrete);
+ texturedFloor(0,-14.1,5.2,1.8,.225,mats.concrete);
  box(0,3.62,-11.1,7,.22,4.2,facadeMat);
  for(const x of [-3.15,3.15])box(x,1.8,-11.1,.28,3.6,.28,facadeMat);
 // Parking vehicles, each with separated body, cabin, wheels, glass and lights.
