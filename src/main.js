@@ -136,7 +136,8 @@ function enemy(spawn){
  const pantsMat=new THREE.MeshLambertMaterial({color:outfits[look][1],flatShading:true});
  const shoeMat=new THREE.MeshLambertMaterial({color:outfits[look][2],flatShading:true});
  const hairMat=new THREE.MeshLambertMaterial({color:hairColors[(index*3+style)%hairColors.length],flatShading:true});
- const skinMat=mats.enemy;
+ const skinTones=['#9b704d','#b9875e','#80583f','#c49a70','#6f4935','#ad8058','#d0a77c','#8c6248'];
+ const skinMat=new THREE.MeshLambertMaterial({color:skinTones[(index*5+Math.floor(index/7))%skinTones.length],flatShading:true});
  const g=new THREE.Group();g.position.set(spawn.x,spawn.y,spawn.z);scene.add(g);
  // Clothing forms a clear silhouette over the creature's skin.
  cyl(0,1.05,0,.43,1.22,shirtMat,g);
