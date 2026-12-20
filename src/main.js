@@ -281,7 +281,6 @@ function car(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.ad
  box(-.13,0,.05,.22,.92,1.65,bodyMat,driverDoor);
  box(-.13,.66,.05,.12,.56,1.5,mats.glass,driverDoor);
  box(-.27,.03,-.48,.08,.08,.28,mats.trim,driverDoor);
- const trunk=
  // Distinct rear trunk deck and hinged lid, visible from the back of the car.
  box(0,1.405,2.55,3.35,.12,1.55,bodyMat,g);
  box(0,1.12,3.48,3.45,.48,.12,bodyMat,g);
