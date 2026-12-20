@@ -439,7 +439,7 @@ if(active)for(const e of enemies){if(!e.alive)continue;
   const gait=moving||talking?Math.sin(now*(talking?.0035:.008)+e.phase):0;
   e.arms[0].rotation.x=talking?gait*.24:gait*.52;e.arms[1].rotation.x=talking?-gait*.24:-gait*.52;
   if(talking&&e.talkPartner)e.g.rotation.y=Math.atan2(e.talkPartner.x-e.g.position.x,e.talkPartner.z-e.g.position.z);
-  e.legs[0].rotation.x=-gait*.58;e.legs[1].rotation.x=gait*.58;
+  e.legs[0].rotation.x=talking?0:-gait*.58;e.legs[1].rotation.x=talking?0:gait*.58;
   e.g.position.y=e.home.y+(e.state==='hide'?0:Math.abs(gait)*.035);
   const dx=e.g.position.x-camera.position.x,dz=e.g.position.z-camera.position.z,dist=Math.hypot(dx,dz);
   if(dist<11&&(e.state==='wander'||e.state==='talk')){
