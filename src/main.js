@@ -232,10 +232,16 @@ function closeSchoolLevel(levelY){
  wall(shellRight,shellCenterZ,.32,shellDepth,3.2,levelY);
  wall(shellCenterX,shellBack,shellWidth,.32,3.2,levelY);
  // Front facade is continuous except for the existing double-door entrance.
- const doorOpening=4.2;
- const leftSpan=(shellWidth-doorOpening)/2;
- wall(shellLeft+leftSpan/2,shellFront,leftSpan,.32,3.2,levelY);
- wall(shellRight-leftSpan/2,shellFront,leftSpan,.32,3.2,levelY);
+ if(levelY===0){
+  // Keep the main double-door opening centered on the actual entrance at x=0.
+  const opening=3.8;
+  const leftWidth=38.1,rightWidth=48.9;
+  wall(shellLeft+leftWidth/2,shellFront,leftWidth,.32,3.2,levelY);
+  wall(2.0+rightWidth/2,shellFront,rightWidth,.32,3.2,levelY);
+ }else{
+  // The lower floor has no exterior entrance, so its front wall stays fully closed.
+  wall(shellCenterX,shellFront,shellWidth,.32,3.2,levelY);
+ }
  // A solid roof/ceiling closes the building; existing room ceilings sit flush below it.
  box(shellCenterX,levelY+3.32,shellCenterZ,shellWidth+.32,.22,shellDepth+.32,ceilingMaterial);
 }
