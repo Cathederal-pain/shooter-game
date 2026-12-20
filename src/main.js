@@ -393,7 +393,36 @@ for(const el of document.querySelectorAll('#controls button,#joystick')){
 }
 loadControlSettings();
 function setWeapon(i){weaponIndex=(i+3)%3;weaponEl.textContent=weapons[weaponIndex];ammoEl.textContent='AMMO: '+ammo[weaponIndex];weaponModels.forEach((g,n)=>g.visible=n===weaponIndex);}
-function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][weaponIndex]))return;lastShot=performance.now();sound('shot');if(ammo[weaponIndex]<=0){announce('OUT OF AMMO');return}ammo[weaponIndex]--;weaponRecoil=1;ammoEl.textContent='AMMO: '+ammo[weaponIndex];muzzleFlash.visible=true;setTimeout(()=>{muzzleFlash.visible=false},65);const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const targets=[...enemies.filter(e=>e.alive).map(e=>e.g),...doors.filter(d=>!d.destroyed&&!d.open).map(d=>d.group)];const hits=ray.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;let enemy=enemies.find(e=>{let n=obj;while(n){if(n===e.g)return true;n=n.parent;}return false;});if(enemy&&enemy.alive){enemy.alive=false;if(enemy.hideSpot)hideReservations.delete(enemy.hideSpot);scene.remove(enemy.g);showHitMarker();sound('scream');sound('hit');score++;scoreEl.textContent='SCORE: '+score;}else{const door=doors.find(d=>{let n=obj;while(n){if(n===d.group)return true;n=n.parent;}return false;});if(door&&door.locked){door.health--;announce(door.health>0?'Locked door damaged. Keep shooting!':'Door shot down!');if(door.health<=0){door.destroyed=true;scene.remove(door.group);}}}}}
+function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][weaponIndex]))return;lastShot=performance.now();sound('shot');if(ammo[weaponIndex]<=0){announce('OUT OF AMMO');return}ammo[weaponIndex]--;weaponRecoil=1;ammoEl.textContent='AMMO: '+ammo[weaponIndex];muzzleFlash.visible=true;setTimeout(()=>{muzzleFlash.visible=false},65);const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const targets=[...enemies.filter(e=>e.alive).map(e=>e.g),...doors.filter(d=>!d.destroyed&&!d.open).map(d=>d.group)];const hits=ray.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;let enemy=enemies.find(e=>{let n=obj;while(n){if(n===e.g)return true;n=n.parent;}return false;});if(enemy&&enemy.alive){
+ enemy.alive=false;
+ if(enemy.hideSpot)hideReservations.delete(enemy.hideSpot);
+ // Leave a flat pixel-art body on the floor instead of deleting the defeated character.
+ enemy.g.visible=false;
+ const corpseMaterial=new THREE.MeshBasicMaterial({map:enemy.sprite.material.map,transparent:true,alphaTest:.08,side:THREE.DoubleSide,depthWrite:false});
+ const corpse=new THREE.Mesh(new THREE.PlaneGeometry(1.48,2.55),corpseMaterial);
+ corpse.rotation.x=-Math.PI/2;
+ corpse.rotation.z=(Math.random()-.5)*.24;
+ corpse.position.set(enemy.g.position.x,enemy.home.y+.035,enemy.g.position.z);
+ scene.add(corpse);
+ // A simple pixelated blood pool/splatter decal beneath the body.
+ if(!window.__shooterBloodTexture){
+  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;
+  const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+  ctx.fillStyle='#641b20';
+  ctx.beginPath();ctx.ellipse(64,65,38,25,-.2,0,Math.PI*2);ctx.fill();
+  for(const [x,y,r] of [[25,49,8],[42,25,6],[83,27,7],[103,54,8],[98,86,6],[70,105,7],[31,91,6],[13,67,4],[57,48,5],[78,78,5]]){
+   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+  window.__shooterBloodTexture=new THREE.CanvasTexture(canvas);
+  window.__shooterBloodTexture.magFilter=THREE.NearestFilter;
+  window.__shooterBloodTexture.minFilter=THREE.NearestFilter;
+ }
+ const blood=new THREE.Mesh(new THREE.PlaneGeometry(1.75,1.55),new THREE.MeshBasicMaterial({map:window.__shooterBloodTexture,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+ blood.rotation.x=-Math.PI/2;
+ blood.position.set(enemy.g.position.x,enemy.home.y+.018,enemy.g.position.z);
+ scene.add(blood);
+ showHitMarker();sound('scream');sound('hit');score++;scoreEl.textContent='SCORE: '+score;
+}else{const door=doors.find(d=>{let n=obj;while(n){if(n===d.group)return true;n=n.parent;}return false;});if(door&&door.locked){door.health--;announce(door.health>0?'Locked door damaged. Keep shooting!':'Door shot down!');if(door.health<=0){door.destroyed=true;scene.remove(door.group);}}}}}
 const aimButton=document.querySelector('#aim');
 function setAiming(on){aiming=!!on&&active&&intro;aimButton.classList.toggle('pressed',aiming);aimButton.setAttribute('aria-pressed',String(aiming));aimButton.textContent=aiming?'AIM ON':'AIM';document.querySelector('#hud').classList.toggle('aiming',aiming);}
 aimButton.addEventListener('click',()=>setAiming(!aiming));
