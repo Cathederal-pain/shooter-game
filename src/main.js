@@ -126,8 +126,10 @@ function enemy(spawn){
  cyl(0,1.05,0,.42,1.25,mats.enemy,g);
  const head=new THREE.Mesh(new THREE.IcosahedronGeometry(.43,1),mats.enemy);head.position.y=1.9;head.scale.set(.92,1.08,.9);g.add(head);const jaw=new THREE.Mesh(new THREE.BoxGeometry(.46,.22,.34),mats.enemy);jaw.position.set(0,1.62,-.22);g.add(jaw);
  for(let ex of [-.17,.17]){const e=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),mats.eye);e.position.set(ex,1.98,-.36);g.add(e)}
- for(let sx of [-.48,.48])box(sx,1.05,0,.18,.9,.2,mats.enemy,g);
- enemies.push({g,alive:true,spawnId:spawn.id,room:spawn.room,home:new THREE.Vector3(spawn.x,spawn.y,spawn.z),phase:enemies.length*.73,state:'wander',hideUntil:0,hideX:spawn.x,hideZ:spawn.z,panicUntil:0});
+ const arms=[],legs=[];
+ for(const sx of [-.48,.48]){const pivot=new THREE.Group();pivot.position.set(sx,1.48,0);g.add(pivot);box(0,-.38,0,.18,.82,.2,mats.enemy,pivot);arms.push(pivot);}
+ for(const sx of [-.2,.2]){const pivot=new THREE.Group();pivot.position.set(sx,.55,0);g.add(pivot);box(0,-.27,0,.22,.58,.25,mats.enemy,pivot);legs.push(pivot);}
+ enemies.push({g,arms,legs,alive:true,spawnId:spawn.id,room:spawn.room,home:new THREE.Vector3(spawn.x,spawn.y,spawn.z),phase:enemies.length*.73,state:'wander',hideUntil:0,hideX:spawn.x,hideZ:spawn.z,panicUntil:0});
 }
 // Ten fixed enemy spawns in each of the 18 individual classrooms represented by the repeated room blocks.
 for(let i=0;i<5;i++){
@@ -245,6 +247,11 @@ function blocked(x,z){
 }
 let last=performance.now(),nextFootstep=0;function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.04);last=now;if(active){camera.rotation.order='YXZ';camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?54:82,Math.min(1,dt*10));camera.updateProjectionMatrix();weaponRecoil=THREE.MathUtils.lerp(weaponRecoil,0,Math.min(1,dt*13));weaponRig.position.set(.42,aiming?-.48:-.38+weaponRecoil*.035,aiming?-.92:-.82+weaponRecoil*.16);weaponRig.rotation.x=-weaponRecoil*.12;camera.rotation.set(player.pitch,player.yaw,0);if(!carExit){const t=THREE.MathUtils.clamp((now-exitStarted)/2200,0,1);camera.position.set(2.5*t,1.7,30+Math.sin(t*Math.PI)*.25);if(t>=1){carExit=true;announce('Go to the trunk. Tap USE to open it, then USE again to collect your weapons.');}}else{const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveZ;const str=(keys.has('d')?1:0)-(keys.has('a')?1:0)+moveX;const speed=aiming?5.2:7;if(intro&&(Math.abs(f)+Math.abs(str)>.18)&&now>nextFootstep){sound('step');nextFootstep=now+390;}const nx=camera.position.x+(Math.sin(player.yaw)*f+Math.cos(player.yaw)*str)*speed*dt;const nz=camera.position.z+(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*str)*speed*dt;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz;if(!intro)pickupGroup.rotation.y=Math.sin(now*.001)*.025;}}
 for(const e of enemies){if(!e.alive)continue;
+  const moving=e.state==='wander'||e.state==='flee';
+  const gait=moving?Math.sin(now*.008+e.phase):0;
+  e.arms[0].rotation.x=gait*.52;e.arms[1].rotation.x=-gait*.52;
+  e.legs[0].rotation.x=-gait*.58;e.legs[1].rotation.x=gait*.58;
+  e.g.position.y=(e.state==='hide'?0:Math.abs(gait)*.035);
   const dx=e.g.position.x-camera.position.x,dz=e.g.position.z-camera.position.z,dist=Math.hypot(dx,dz);
   if(dist<11&&e.state==='wander'){
     const choice=Math.random();
