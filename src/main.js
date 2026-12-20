@@ -29,7 +29,7 @@ const solidWalls=[];
 const doors=[];
 function wall(x,z,w,d,h=3.2,y=1.6){
  box(x,y,z,w,h,d,mats.trim);
- solidWalls.push({x,z,rx:w/2+.18,rz:d/2+.18});
+ solidWalls.push({x,z,y,rx:w/2+.18,rz:d/2+.18});
 }
 function room(x,z,w,d,name,y=0){
  roomFloor(x,z,w,d,y);
@@ -69,7 +69,7 @@ for(const side of [-1,1])for(let n=0;n<9;n++){
  for(const ventY of [-.34,-.24])box(0,ventY,.309,.22,.035,.018,mats.glass,door);
  const handle=box(-side*.19,-.02,.326,.035,.16,.035,mats.yellow,door);
  scene.add(door);
- lockers.push({x:side*5.95,z,side,door,open:false,searched:false});
+ lockers.push({x:side*5.95,z,y:0,side,door,open:false,searched:false});
  hallwayHideSpots.push({x:side*5.92,z,y:0});
 }
 room(-29,-53,20,28,'LIBRARY');
@@ -90,8 +90,8 @@ function classroomDesk(x,z){
   for(const dx of [.78,1.26])for(const zz of [-.2,.2])box(hx+dx,.26,hz+zz,.055,.52,.055,mats.trim);
   box(hx+1.02,.79,hz,.58,.08,.58,mats.wood);
   classroomHideSpots.push({x:hx,z:hz,y:0,kind:'desk'});
-  furnitureObstacles.push({x:hx,z:hz,rx:.66,rz:.46});
-  furnitureObstacles.push({x:hx+1.02,z:hz,rx:.36,rz:.36});
+  furnitureObstacles.push({x:hx,z:hz,y:0,rx:.66,rz:.46});
+  furnitureObstacles.push({x:hx+1.02,z:hz,y:0,rx:.36,rz:.36});
  }
  // A simple chalk/white board on the front wall of each classroom.
  box(x,1.95,z-5.38,Math.min(2.8,3.2),1.15,.08,mats.dark);
@@ -389,16 +389,16 @@ function interact(){
 }
 const use=document.createElement('button');use.id='use';use.textContent='USE';document.querySelector('#controls').appendChild(use);use.onclick=interact;
 // Axis-aligned collision checks keep the player outside parked cars and solid school walls.
-function blocked(x,z){
+function blocked(x,z,floorY=currentFloor*lowerY){
   if(x < -52 || x > 56 || z < -88 || z > 70) return true;
   for(const o of vehicleObstacles){if(Math.abs(x-o.x)<o.rx && Math.abs(z-o.z)<o.rz)return true;}
   // Locker cabinets occupy real space along both sides of the main hallway.
-  for(const l of lockers){if(Math.abs(x-l.x)<.48&&Math.abs(z-l.z)<.43)return true;}
+  for(const l of lockers){if(Math.abs(l.y-floorY)<.2&&Math.abs(x-l.x)<.48&&Math.abs(z-l.z)<.43)return true;}
   // Keep players and wandering enemies from clipping through classroom desks and chairs.
-  for(const o of furnitureObstacles){if(Math.abs(x-o.x)<o.rx+.2&&Math.abs(z-o.z)<o.rz+.2)return true;}
+  for(const o of furnitureObstacles){if(Math.abs(o.y-floorY)<.2&&Math.abs(x-o.x)<o.rx+.2&&Math.abs(z-o.z)<o.rz+.2)return true;}
   // Physical collision against room walls, with openings left clear for doorways.
-  for(const w of solidWalls){if(Math.abs(x-w.x)<w.rx+.28&&Math.abs(z-w.z)<w.rz+.28)return true;}
-  for(const d of doors){if(!d.destroyed&&!d.open&&Math.abs(d.y-currentFloor*lowerY)<.2&&Math.abs(x-d.x)<d.doorWidth/2+.25&&Math.abs(z-d.z)<.28)return true;}
+  for(const w of solidWalls){if(Math.abs(w.y-floorY)<.2&&Math.abs(x-w.x)<w.rx+.28&&Math.abs(z-w.z)<w.rz+.28)return true;}
+  for(const d of doors){if(!d.destroyed&&!d.open&&Math.abs(d.y-floorY)<.2&&Math.abs(x-d.x)<d.doorWidth/2+.25&&Math.abs(z-d.z)<.28)return true;}
   // Keep movement within the blueprint footprint.
   if(z < -82 && z > -16 && (x < -40 || x > 52)) return true;
   return false;
@@ -432,12 +432,12 @@ if(active)for(const e of enemies){if(!e.alive)continue;
   if(e.state==='flee'&&dist>25)e.state='wander';
   if(e.state==='flee'&&dist>0.1){
     const nx=e.g.position.x+dx/dist*1.8*dt,nz=e.g.position.z+dz/dist*1.8*dt;
-    if(!blocked(nx,e.g.position.z))e.g.position.x=nx;
-    if(!blocked(e.g.position.x,nz))e.g.position.z=nz;
+    if(!blocked(nx,e.g.position.z,e.home.y))e.g.position.x=nx;
+    if(!blocked(e.g.position.x,nz,e.home.y))e.g.position.z=nz;
     e.g.rotation.y=Math.atan2(dx,dz);
   }else if(e.state==='wander'){
     const nx=e.home.x+Math.sin(now*.00025+e.phase)*.7,nz=e.home.z+Math.cos(now*.00022+e.phase)*.7;
-    if(!blocked(nx,nz)){e.g.position.x=nx;e.g.position.z=nz;}
+    if(!blocked(nx,nz,e.home.y)){e.g.position.x=nx;e.g.position.z=nz;}
   }
 }
 renderer.render(scene,camera)}requestAnimationFrame(tick);
