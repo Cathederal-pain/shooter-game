@@ -351,7 +351,8 @@ function interact(){
   return;
  }
  // Use the nearest school door first. Locked doors must be shot down.
- const nearbyDoor=doors.find(d=>!d.destroyed&&Math.abs(d.y-currentFloor*lowerY)<.2&&Math.hypot(camera.position.x-d.x,camera.position.z-d.z)<2.7);
+ const nearbyDoor=doors.filter(d=>!d.destroyed&&Math.abs(d.y-currentFloor*lowerY)<.2).sort((a,b)=>Math.hypot(camera.position.x-a.x,camera.position.z-a.z)-Math.hypot(camera.position.x-b.x,camera.position.z-b.z))[0];
+ if(nearbyDoor&&Math.hypot(camera.position.x-nearbyDoor.x,camera.position.z-nearbyDoor.z)<2.7){
  if(nearbyDoor){
   if(nearbyDoor.locked){announce('Door locked. Shoot the door down.');}
   else if(!nearbyDoor.open){nearbyDoor.open=true;nearbyDoor.group.rotation.y=-.95;announce('Door opened.');}
@@ -389,6 +390,8 @@ const use=document.createElement('button');use.id='use';use.textContent='USE';do
 function blocked(x,z){
   if(x < -52 || x > 56 || z < -88 || z > 70) return true;
   for(const o of vehicleObstacles){if(Math.abs(x-o.x)<o.rx && Math.abs(z-o.z)<o.rz)return true;}
+  // Locker cabinets occupy real space along both sides of the main hallway.
+  for(const l of lockers){if(Math.abs(x-l.x)<.48&&Math.abs(z-l.z)<.43)return true;}
   // Physical collision against room walls, with openings left clear for doorways.
   for(const w of solidWalls){if(Math.abs(x-w.x)<w.rx+.28&&Math.abs(z-w.z)<w.rz+.28)return true;}
   for(const d of doors){if(!d.destroyed&&!d.open&&Math.abs(d.y-currentFloor*lowerY)<.2&&Math.abs(x-d.x)<d.doorWidth/2+.25&&Math.abs(z-d.z)<.28)return true;}
