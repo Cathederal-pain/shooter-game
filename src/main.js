@@ -141,6 +141,11 @@ function enemy(spawn){
  const g=new THREE.Group();g.position.set(spawn.x,spawn.y,spawn.z);scene.add(g);
  // Clothing forms a clear silhouette over the creature's skin.
  cyl(0,1.05,0,.43,1.22,shirtMat,g);
+ // Additional silhouettes make classmates recognizable at a glance.
+ if(look===2||look===6||look===8){const packMat=new THREE.MeshLambertMaterial({color:outfits[look][1]});const pack=new THREE.Mesh(new THREE.BoxGeometry(.52,.72,.28),packMat);pack.position.set(0,1.12,.34);g.add(pack);}
+ if(look===1||look===4||look===9){const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.48,.58,.48,8),pantsMat);skirt.position.set(0,.66,0);g.add(skirt);}
+ if(look===7){const stripeMat=new THREE.MeshLambertMaterial({color:'#d7d1bd'});for(const yy of [1.22,1.34]){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.83,.055,.44),stripeMat);stripe.position.set(0,yy,-.015);g.add(stripe);}}
+
  cyl(0,1.68,0,.16,.22,skinMat,g);
  const head=new THREE.Mesh(new THREE.IcosahedronGeometry(.43,1),skinMat);head.position.y=1.9;head.scale.set(.92,1.08,.9);g.add(head);
  const jaw=new THREE.Mesh(new THREE.BoxGeometry(.46,.22,.34),skinMat);jaw.position.set(0,1.62,-.22);g.add(jaw);
@@ -157,6 +162,9 @@ function enemy(spawn){
  }
  if(style===3||style===6){const fringe=new THREE.Mesh(new THREE.BoxGeometry(.48,.18,.2),hairMat);fringe.position.set(style===3?.1:-.08,-.02,-.31);fringe.rotation.z=style===3?-.22:.18;hair.add(fringe);}
  if(style===4){const bun=new THREE.Mesh(new THREE.IcosahedronGeometry(.2,1),hairMat);bun.position.set(0,.32,.25);hair.add(bun);}
+ if(style===5){for(const sx of [-.34,.34]){const tail=new THREE.Mesh(new THREE.IcosahedronGeometry(.17,1),hairMat);tail.position.set(sx,-.25,.06);hair.add(tail);}}
+ if(style===6){const sweep=new THREE.Mesh(new THREE.IcosahedronGeometry(.2,0),hairMat);sweep.position.set(.34,.08,.08);hair.add(sweep);}
+
  // Hooded outfits get a raised hood behind the head; others get a collar or tie.
  if(look===0||look===4||look===7){const hood=new THREE.Mesh(new THREE.BoxGeometry(.72,.76,.22),shirtMat);hood.position.set(0,1.92,.28);g.add(hood);}
  else {const collar=new THREE.Mesh(new THREE.BoxGeometry(.32,.12,.3),new THREE.MeshLambertMaterial({color:'#b7b1a1'}));collar.position.set(0,1.55,-.04);g.add(collar);}
