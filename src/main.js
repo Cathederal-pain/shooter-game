@@ -25,11 +25,20 @@ label('PARKING LOT',0,1.5,63);
 // Blueprint-based school layout: only the main-level and lower-level areas shown in the uploaded plan.
 const schoolFloor=mats.concrete;
 function roomFloor(x,z,w,d,y=0){box(x,y-.12,z,w,.22,d,schoolFloor);}
-function wall(x,z,w,d,h=3.2,y=1.6){box(x,y,z,w,h,d,mats.trim);}
+const solidWalls=[];
+function wall(x,z,w,d,h=3.2,y=1.6){
+ box(x,y,z,w,h,d,mats.trim);
+ solidWalls.push({x,z,rx:w/2+.18,rz:d/2+.18});
+}
 function room(x,z,w,d,name,y=0){
  roomFloor(x,z,w,d,y);
- wall(x-w/2,z,w,.22,3.2,y+1.6);wall(x+w/2,z,w,.22,3.2,y+1.6);
- wall(x,z-d/2,w,.22,3.2,y+1.6);wall(x,z+d/2,w,.22,3.2,y+1.6);
+ // Each room has a real doorway on its south side, facing the connected hallway.
+ wall(x-w/2,z,w*.0+.22,d);
+ wall(x+w/2,z,.22,d);
+ wall(x,z-d/2,w,.22);
+ const opening=Math.min(2.8,Math.max(1.8,w*.42));
+ const side=(w-opening)/2;
+ if(side>.16){wall(x-(opening/2+side/2),z+d/2,side,.22);wall(x+(opening/2+side/2),z+d/2,side,.22);}
  if(name)label(name,x,y+2.35,z);
 }
 function corridor(x,z,w,d,y=0){roomFloor(x,z,w,d,y);}
@@ -157,7 +166,9 @@ const use=document.createElement('button');use.id='use';use.textContent='USE';do
 function blocked(x,z){
   if(x < -52 || x > 56 || z < -88 || z > 70) return true;
   for(const o of vehicleObstacles){if(Math.abs(x-o.x)<o.rx && Math.abs(z-o.z)<o.rz)return true;}
-  // Keep movement within the new blueprint footprint; preserve the south entrance opening.
+  // Physical collision against room walls, with openings left clear for doorways.
+  for(const w of solidWalls){if(Math.abs(x-w.x)<w.rx+.28&&Math.abs(z-w.z)<w.rz+.28)return true;}
+  // Keep movement within the blueprint footprint.
   if(z < -82 && z > -16 && (x < -40 || x > 52)) return true;
   return false;
 }
