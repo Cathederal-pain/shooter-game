@@ -499,6 +499,14 @@ if(active)for(const e of enemies){if(!e.alive)continue;
     if(!blocked(e.g.position.x,nz,e.home.y))e.g.position.z=nz;
     e.g.rotation.y=Math.atan2(dx,dz);
   }else if(e.state==='wander'){
+    // Distant classmates are off-screen, so update their idle wandering less often.
+    // Nearby classmates retain full-rate movement for smooth visible animation.
+    if(dist>30){
+      if(e.nextWanderUpdate&&now<e.nextWanderUpdate)continue;
+      e.nextWanderUpdate=now+650;
+    }else{
+      e.nextWanderUpdate=0;
+    }
     const roamX=e.room.includes('Classroom')?.24:.7,roamZ=e.room.includes('Classroom')?.42:.7;
     const nx=e.home.x+Math.sin(now*.00025+e.phase)*roamX,nz=e.home.z+Math.cos(now*.00022+e.phase)*roamZ;
     if(!blocked(nx,nz,e.home.y)){e.g.position.x=nx;e.g.position.z=nz;}
