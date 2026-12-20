@@ -165,6 +165,7 @@ makeWeapon('SHOTGUN');makeWeapon('CARBINE');makeWeapon('PISTOL');
 const muzzleFlash=new THREE.Mesh(new THREE.IcosahedronGeometry(.12,0),new THREE.MeshBasicMaterial({color:'#ffd36a'}));muzzleFlash.position.set(0,.02,-1.08);weaponRig.add(muzzleFlash);muzzleFlash.visible=false;
 weaponModels[2].visible=true;
 const enemies=[];
+const hideReservations=new Set();
 const npcSpawnRegistry=[];
 function registerNpcRoom(name,cx,cz,w,d,count=10,floorY=0){
  // Narrow classrooms use two columns and several rows so ten people do not overlap.
@@ -325,7 +326,7 @@ function sound(type){
   }
  }catch(e){}
 }
-function start(){hasStarted=true;setAiming(false);menu.hidden=true;hud.hidden=false;active=true;intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';setWeapon(2);playerCar.trunk.rotation.x=0;pickupGroup.visible=true;for(const d of doors){d.open=false;d.destroyed=false;d.health=3;d.group.rotation.set(0,0,0);if(!d.group.parent)scene.add(d.group);}for(const l of lockers){l.open=false;l.searched=false;l.door.rotation.set(0,0,0);}for(const e of enemies){e.alive=true;e.state='wander';e.hideUntil=0;e.hideCheckAt=0;e.hideX=e.home.x;e.hideZ=e.home.z;e.panicUntil=0;e.g.visible=true;e.g.position.copy(e.home);e.g.scale.set(1,1,1);e.g.rotation.set(0,0,0);scene.add(e.g);}currentFloor=0;camera.position.set(0,1.35,30);player.yaw=0;player.pitch=0;announce('You park beside the school. Getting out of the car...');}
+function start(){hasStarted=true;setAiming(false);menu.hidden=true;hud.hidden=false;active=true;intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;hideReservations.clear();score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';setWeapon(2);playerCar.trunk.rotation.x=0;pickupGroup.visible=true;for(const d of doors){d.open=false;d.destroyed=false;d.health=3;d.group.rotation.set(0,0,0);if(!d.group.parent)scene.add(d.group);}for(const l of lockers){l.open=false;l.searched=false;l.door.rotation.set(0,0,0);}for(const e of enemies){e.alive=true;e.state='wander';e.hideSpot=null;e.hideUntil=0;e.hideCheckAt=0;e.hideX=e.home.x;e.hideZ=e.home.z;e.panicUntil=0;e.g.visible=true;e.g.position.copy(e.home);e.g.scale.set(1,1,1);e.g.rotation.set(0,0,0);scene.add(e.g);}currentFloor=0;camera.position.set(0,1.35,30);player.yaw=0;player.pitch=0;announce('You park beside the school. Getting out of the car...');}
 document.querySelector('#new-game').onclick=start;document.querySelector('#continue-game').onclick=()=>{if(!hasStarted){start();return;}active=true;menu.hidden=true;hud.hidden=false;};
 const pauseButton=document.querySelector('#pause-game');
 pauseButton.onclick=()=>{if(!active)return;active=false;setAiming(false);hud.hidden=true;menu.hidden=false;announce('GAME PAUSED');};
@@ -364,7 +365,7 @@ for(const el of document.querySelectorAll('#controls button,#joystick')){
 }
 loadControlSettings();
 function setWeapon(i){weaponIndex=(i+3)%3;weaponEl.textContent=weapons[weaponIndex];ammoEl.textContent='AMMO: '+ammo[weaponIndex];weaponModels.forEach((g,n)=>g.visible=n===weaponIndex);}
-function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][weaponIndex]))return;lastShot=performance.now();sound('shot');if(ammo[weaponIndex]<=0){announce('OUT OF AMMO');return}ammo[weaponIndex]--;weaponRecoil=1;ammoEl.textContent='AMMO: '+ammo[weaponIndex];muzzleFlash.visible=true;setTimeout(()=>{muzzleFlash.visible=false},65);const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const targets=[...enemies.filter(e=>e.alive).map(e=>e.g),...doors.filter(d=>!d.destroyed&&!d.open).map(d=>d.group)];const hits=ray.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;let enemy=enemies.find(e=>{let n=obj;while(n){if(n===e.g)return true;n=n.parent;}return false;});if(enemy&&enemy.alive){enemy.alive=false;scene.remove(enemy.g);showHitMarker();sound('scream');sound('hit');score++;scoreEl.textContent='SCORE: '+score;}else{const door=doors.find(d=>{let n=obj;while(n){if(n===d.group)return true;n=n.parent;}return false;});if(door&&door.locked){door.health--;announce(door.health>0?'Locked door damaged. Keep shooting!':'Door shot down!');if(door.health<=0){door.destroyed=true;scene.remove(door.group);}}}}}
+function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][weaponIndex]))return;lastShot=performance.now();sound('shot');if(ammo[weaponIndex]<=0){announce('OUT OF AMMO');return}ammo[weaponIndex]--;weaponRecoil=1;ammoEl.textContent='AMMO: '+ammo[weaponIndex];muzzleFlash.visible=true;setTimeout(()=>{muzzleFlash.visible=false},65);const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const targets=[...enemies.filter(e=>e.alive).map(e=>e.g),...doors.filter(d=>!d.destroyed&&!d.open).map(d=>d.group)];const hits=ray.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;let enemy=enemies.find(e=>{let n=obj;while(n){if(n===e.g)return true;n=n.parent;}return false;});if(enemy&&enemy.alive){enemy.alive=false;if(enemy.hideSpot)hideReservations.delete(enemy.hideSpot);scene.remove(enemy.g);showHitMarker();sound('scream');sound('hit');score++;scoreEl.textContent='SCORE: '+score;}else{const door=doors.find(d=>{let n=obj;while(n){if(n===d.group)return true;n=n.parent;}return false;});if(door&&door.locked){door.health--;announce(door.health>0?'Locked door damaged. Keep shooting!':'Door shot down!');if(door.health<=0){door.destroyed=true;scene.remove(door.group);}}}}}
 const aimButton=document.querySelector('#aim');
 function setAiming(on){aiming=!!on&&active&&intro;aimButton.classList.toggle('pressed',aiming);aimButton.setAttribute('aria-pressed',String(aiming));aimButton.textContent=aiming?'AIM ON':'AIM';document.querySelector('#hud').classList.toggle('aiming',aiming);}
 aimButton.addEventListener('click',()=>setAiming(!aiming));
@@ -450,11 +451,12 @@ if(active)for(const e of enemies){if(!e.alive)continue;
     const allHideSpots=e.home.y===0?(e.room.includes('Classroom')?classroomHideSpots.filter(s=>s.room===e.room):hallwayHideSpots):lowerHideSpots;
     let spot=null,bestSpotDistance=Infinity;
     for(const candidate of allHideSpots){
+      if(hideReservations.has(candidate))continue;
       const candidateDistance=Math.hypot(candidate.x-e.g.position.x,candidate.z-e.g.position.z);
       if(candidateDistance<bestSpotDistance){spot=candidate;bestSpotDistance=candidateDistance;}
     }
-    if(spot&&bestSpotDistance<7){e.hideX=spot.x;e.hideZ=spot.z;e.hideKind=spot.kind||'corner';}
-    else{e.hideX=e.g.position.x;e.hideZ=e.g.position.z;e.hideKind='corner';}
+    if(spot&&bestSpotDistance<7){e.hideSpot=spot;hideReservations.add(spot);e.hideX=spot.x;e.hideZ=spot.z;e.hideKind=spot.kind||'corner';}
+    else{e.hideSpot=null;e.hideX=e.g.position.x;e.hideZ=e.g.position.z;e.hideKind='corner';}
   }
   if(e.state==='hide'){
     // Move toward the remembered hiding place instead of teleporting across the room.
@@ -472,7 +474,7 @@ if(active)for(const e of enemies){if(!e.alive)continue;
     }else{
       e.g.position.y=e.home.y;
     }
-    if(dist>22&&now>=e.hideCheckAt){e.hideCheckAt=now+10000;if(Math.random()<.1){e.state='wander';e.g.scale.y=1;}}
+    if(dist>22&&now>=e.hideCheckAt){e.hideCheckAt=now+10000;if(Math.random()<.1){e.state='wander';e.g.scale.y=1;if(e.hideSpot){hideReservations.delete(e.hideSpot);e.hideSpot=null;}}}
     continue;
   }
   if(e.state==='freeze'){
@@ -486,7 +488,8 @@ if(active)for(const e of enemies){if(!e.alive)continue;
     if(!blocked(e.g.position.x,nz,e.home.y))e.g.position.z=nz;
     e.g.rotation.y=Math.atan2(dx,dz);
   }else if(e.state==='wander'){
-    const nx=e.home.x+Math.sin(now*.00025+e.phase)*.7,nz=e.home.z+Math.cos(now*.00022+e.phase)*.7;
+    const roamX=e.room.includes('Classroom')?.24:.7,roamZ=e.room.includes('Classroom')?.42:.7;
+    const nx=e.home.x+Math.sin(now*.00025+e.phase)*roamX,nz=e.home.z+Math.cos(now*.00022+e.phase)*roamZ;
     if(!blocked(nx,nz,e.home.y)){e.g.position.x=nx;e.g.position.z=nz;}
   }
 }
