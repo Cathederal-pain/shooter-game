@@ -320,7 +320,7 @@ function loadControlSettings(){
  try{const d=JSON.parse(localStorage.getItem('shooter-controls-v1')||'null');if(!d)return;volumeControl.value=d.volume??22;sizeControl.value=d.size??100;opacityControl.value=d.opacity??75;hitColorControl.value=d.hitColor??'#174b2b';for(const [id,p] of Object.entries(d.positions||{})){const el=document.getElementById(id);if(el){el.style.left=(p.left*100)+'%';el.style.top=(p.top*100)+'%';el.style.right='auto';el.style.bottom='auto';}}}catch(e){}
  applyControlSettings();
 }
-document.querySelector('#settings').onclick=()=>{settingsPanel.hidden=false;loadControlSettings();};
+const openSettings=()=>{settingsPanel.hidden=false;loadControlSettings();};document.querySelector('#settings').onclick=openSettings;document.querySelector('#customize-controls').onclick=openSettings;
 document.querySelector('#close-settings').onclick=()=>{settingsPanel.hidden=true;saveControlSettings();};
 for(const el of [volumeControl,sizeControl,opacityControl])el.addEventListener('input',applyControlSettings);
 moveControl.addEventListener('change',()=>{controlMoveMode=moveControl.checked;announce(controlMoveMode?'Drag the control buttons to reposition them.':'Control positioning locked.');applyControlSettings();});
