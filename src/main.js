@@ -143,6 +143,8 @@ function car(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.ad
 const vehicleObstacles=[];
 const carColors=['#526a83','#8b443a','#c4c2b8','#48514b','#9a805b','#405e68','#6b6c78','#a8a39a'];let playerCar;
 for(let row=0;row<5;row++)for(let col=0;col<9;col++){const x=-30+col*7.5,z=30+row*12;if(row===0&&col===4){playerCar=car(x,z,'#303d50');}else {const parked=car(x,z,carColors[(row*9+col)%carColors.length]);vehicleObstacles.push({x,z,rx:2.6,rz:3.9});}}
+// Keep the player's car solid after exiting, so they must walk around to its trunk.
+vehicleObstacles.push({x:0,z:30,rx:2.25,rz:3.65});
 const player={x:0,z:18,yaw:0,pitch:0,speed:0};camera.position.set(0,1.7,18);
 let active=false,hasStarted=false,intro=false,aiming=false,weaponIndex=2,score=0,ammo=[300,300,300],lastShot=0,carExit=false,exitStarted=0,trunkOpen=false,weaponRecoil=0;const weapons=['SHOTGUN','CARBINE','PISTOL'];
 // Chunky first-person weapon models attached to the camera, with separate silhouettes per weapon.
