@@ -79,6 +79,7 @@ room(-29,-28,20,14,'MUSIC / PRACTICE');
 room(-29,-75,20,12,'SCIENCE');
 // Individual classroom doors and partitions, following the repeated small-room blocks in the plan.
 const classroomHideSpots=[];
+const furnitureObstacles=[];
 function classroomDesk(x,z){
  // Two desk clusters, each with a chair and a clear crouch-space beneath the desktop.
  for(const dz of [-2.25,2.25]){
@@ -88,7 +89,9 @@ function classroomDesk(x,z){
   box(hx+1.02,.52,hz,.58,.12,.58,mats.wood);
   for(const dx of [.78,1.26])for(const zz of [-.2,.2])box(hx+dx,.26,hz+zz,.055,.52,.055,mats.trim);
   box(hx+1.02,.79,hz,.58,.08,.58,mats.wood);
-  classroomHideSpots.push({x:hx,z:hz,y:0});
+  classroomHideSpots.push({x:hx,z:hz,y:0,kind:'desk'});
+  furnitureObstacles.push({x:hx,z:hz,rx:.66,rz:.46});
+  furnitureObstacles.push({x:hx+1.02,z:hz,rx:.36,rz:.36});
  }
  // A simple chalk/white board on the front wall of each classroom.
  box(x,1.95,z-5.38,Math.min(2.8,3.2),1.15,.08,mats.dark);
@@ -391,6 +394,8 @@ function blocked(x,z){
   for(const o of vehicleObstacles){if(Math.abs(x-o.x)<o.rx && Math.abs(z-o.z)<o.rz)return true;}
   // Locker cabinets occupy real space along both sides of the main hallway.
   for(const l of lockers){if(Math.abs(x-l.x)<.48&&Math.abs(z-l.z)<.43)return true;}
+  // Keep players and wandering enemies from clipping through classroom desks and chairs.
+  for(const o of furnitureObstacles){if(Math.abs(x-o.x)<o.rx+.2&&Math.abs(z-o.z)<o.rz+.2)return true;}
   // Physical collision against room walls, with openings left clear for doorways.
   for(const w of solidWalls){if(Math.abs(x-w.x)<w.rx+.28&&Math.abs(z-w.z)<w.rz+.28)return true;}
   for(const d of doors){if(!d.destroyed&&!d.open&&Math.abs(d.y-currentFloor*lowerY)<.2&&Math.abs(x-d.x)<d.doorWidth/2+.25&&Math.abs(z-d.z)<.28)return true;}
