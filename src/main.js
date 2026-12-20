@@ -145,7 +145,15 @@ for(const z of [-35,-62]){const stair=new THREE.Group();scene.add(stair);for(let
 box(0,.02,-9,16,.12,8,mats.concrete);
 label('MAIN ENTRANCE',0,2.5,-11.2);
 // Parking vehicles, each with separated body, cabin, wheels, glass and lights.
-function car(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const bodyMat=new THREE.MeshStandardMaterial({color});box(0,.8,0,4.2,1.15,7,bodyMat,g);box(0,1.65,-.25,3.45,.95,3.65,mats.glass,g);for(const wx of [-1.65,1.65])for(const wz of [-2.25,2.25]){const w=cyl(wx,.55,wz,.62,.35,mats.dark,g);w.rotation.z=Math.PI/2;}for(const wx of [-1.45,1.45])box(wx,1.05,3.53,.55,.28,.08,mats.trim,g);const trunk=box(0,1.45,3.58,3.3,.12,.18,mats.dark,g);return {g,trunk}}
+function car(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const bodyMat=new THREE.MeshStandardMaterial({color});box(0,.8,0,4.2,1.15,7,bodyMat,g);box(0,1.65,-.25,3.45,.95,3.65,mats.glass,g);for(const wx of [-1.65,1.65])for(const wz of [-2.25,2.25]){const w=cyl(wx,.55,wz,.62,.35,mats.dark,g);w.rotation.z=Math.PI/2;}for(const wx of [-1.45,1.45])box(wx,1.05,3.53,.55,.28,.08,mats.trim,g);
+ // Distinct rear trunk deck and hinged lid, visible from the back of the car.
+ box(0,1.405,2.55,3.35,.12,1.55,bodyMat,g);
+ box(0,1.12,3.48,3.45,.48,.12,bodyMat,g);
+ const trunk=new THREE.Group();trunk.position.set(0,1.49,3.28);g.add(trunk);
+ box(0,0,-.68,3.32,.13,1.42,bodyMat,trunk);
+ box(0,-.075,-.68,3.05,.035,1.18,mats.dark,trunk);
+ box(0,-.12,-1.28,.34,.07,.08,mats.trim,trunk);
+ return {g,trunk}}
 const vehicleObstacles=[];
 const carColors=['#526a83','#8b443a','#c4c2b8','#48514b','#9a805b','#405e68','#6b6c78','#a8a39a'];let playerCar;
 for(let row=0;row<5;row++)for(let col=0;col<9;col++){const x=-30+col*7.5,z=30+row*12;if(row===0&&col===4){playerCar=car(x,z,'#303d50');}else {const parked=car(x,z,carColors[(row*9+col)%carColors.length]);vehicleObstacles.push({x,z,rx:2.6,rz:3.9});}}
