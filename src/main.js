@@ -2,10 +2,25 @@ import * as THREE from 'three';
 
 const root=document.querySelector('#game');
 // Retro 1990s-inspired 3D shooter look: chunky geometry, pixelated output, flat shading and distance haze.
-const scene=new THREE.Scene();scene.background=new THREE.Color('#8c9aa0');scene.fog=new THREE.Fog('#8c9aa0',34,125);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#829eae');scene.fog=new THREE.Fog('#829eae',34,125);
 const camera=new THREE.PerspectiveCamera(82,innerWidth/innerHeight,.1,240);camera.position.set(0,1.7,18);scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(1);let renderScale=.30;function resizePixelRenderer(){renderer.setSize(Math.max(240,Math.floor(innerWidth*renderScale)),Math.max(160,Math.floor(innerHeight*renderScale)),false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';renderer.domElement.style.imageRendering='pixelated';}resizePixelRenderer();renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;root.appendChild(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xd6e0e3,0x3b4038,1.35);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffe5b8,1.45);sun.position.set(-28,42,24);scene.add(sun);
+// Lightweight low-poly cloud clusters to replace the empty flat sky.
+const cloudMaterial=new THREE.MeshLambertMaterial({color:0xe7edf0,flatShading:true});
+const cloudGeometry=new THREE.SphereGeometry(1,8,5);
+for(let i=0;i<18;i++){
+ const cloud=new THREE.Group();
+ const x=((i*47)%170)-85,z=((i*61)%190)-95,y=27+(i%5)*3;
+ const width=4.2+(i%4)*1.25;
+ for(let j=0;j<5;j++){
+  const puff=new THREE.Mesh(cloudGeometry,cloudMaterial);
+  puff.position.set((j-2)*width*.34,(j%2)*.48,((j*7)%3-1)*.5);
+  puff.scale.set(width*.34,1.05+(j%3)*.22,1.25+(j%2)*.25);
+  cloud.add(puff);
+ }
+ cloud.position.set(x,y,z);scene.add(cloud);
+}
 const graphicsQuality=document.querySelector('#graphics-quality');
 function applyGraphicsQuality(){const q=graphicsQuality?.value||'low';const settings={low:{scale:.30,far:108,fog:88,hemi:1.35,sun:false},medium:{scale:.42,far:180,fog:125,hemi:1.65,sun:true},high:{scale:.62,far:240,fog:180,hemi:1.75,sun:true}}[q]||{scale:.30,far:108,fog:88,hemi:1.35,sun:false};renderScale=settings.scale;camera.far=settings.far;camera.updateProjectionMatrix();scene.fog.far=settings.fog;hemi.intensity=settings.hemi;sun.visible=settings.sun;resizePixelRenderer();}
 // Restore the player's saved graphics choice before the first frame, not only when Settings is opened.
@@ -30,6 +45,7 @@ box(0,.06,58,76,.04,1.1,mats.trim);
 label('PARKING LOT',0,1.5,63);
 // Blueprint-based school layout: only the main-level and lower-level areas shown in the uploaded plan.
 const schoolFloor=mats.concrete;
+const ceilingMaterial=new THREE.MeshLambertMaterial({color:'#777b79',flatShading:true});
 function roomFloor(x,z,w,d,y=0){box(x,y-.12,z,w,.22,d,schoolFloor);}
 const solidWalls=[];
 const doors=[];
@@ -39,6 +55,8 @@ function wall(x,z,w,d,h=3.2,floorY=0){
 }
 function room(x,z,w,d,name,y=0){
  roomFloor(x,z,w,d,y);
+ // Solid ceiling slab over every classroom and interior room.
+ box(x,y+3.32,z,w+.12,.2,d+.12,ceilingMaterial);
  // Each room has a real doorway on its south side, facing the connected hallway.
  wall(x-w/2,z,w*.0+.22,d,3.2,y);
  wall(x+w/2,z,.22,d,3.2,y);
@@ -58,7 +76,7 @@ function room(x,z,w,d,name,y=0){
  doors.push({group:door,leaf,room:name||'Room',x,z:z+d/2,y,doorWidth,open:false,locked,destroyed:false,health:3});
  if(name)label(name,x,y+2.35,z);
 }
-function corridor(x,z,w,d,y=0){roomFloor(x,z,w,d,y);}
+function corridor(x,z,w,d,y=0){roomFloor(x,z,w,d,y);box(x,y+3.32,z,w,.2,d,ceilingMaterial);}
 corridor(0,-48,15,62);
 // Hallway locker banks: shallow enough to preserve a clear walking lane.
 const hallwayHideSpots=[];
