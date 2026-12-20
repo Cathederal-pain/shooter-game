@@ -118,7 +118,7 @@ function enemy(spawn){
  const head=new THREE.Mesh(new THREE.IcosahedronGeometry(.43,1),mats.enemy);head.position.y=1.9;head.scale.set(.92,1.08,.9);g.add(head);const jaw=new THREE.Mesh(new THREE.BoxGeometry(.46,.22,.34),mats.enemy);jaw.position.set(0,1.62,-.22);g.add(jaw);
  for(let ex of [-.17,.17]){const e=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),mats.eye);e.position.set(ex,1.98,-.36);g.add(e)}
  for(let sx of [-.48,.48])box(sx,1.05,0,.18,.9,.2,mats.enemy,g);
- enemies.push({g,alive:true,spawnId:spawn.id,room:spawn.room,home:new THREE.Vector3(spawn.x,spawn.y,spawn.z),phase:enemies.length*.73,state:'wander',hideUntil:0});
+ enemies.push({g,alive:true,spawnId:spawn.id,room:spawn.room,home:new THREE.Vector3(spawn.x,spawn.y,spawn.z),phase:enemies.length*.73,state:'wander',hideUntil:0,hideX:spawn.x,hideZ:spawn.z,panicUntil:0});
 }
 // Ten fixed enemy spawns in each of the 18 individual classrooms represented by the repeated room blocks.
 for(let i=0;i<5;i++){
@@ -143,7 +143,7 @@ for(const spawn of npcSpawnRegistry)enemy(spawn);
 const pickupGroup=new THREE.Group();pickupGroup.position.set(0,0,18);scene.add(pickupGroup);box(0,1.3,0,2.3,.18,1.0,mats.dark,pickupGroup);box(-.6,1.55,0,.18,.25,.18,mats.trim,pickupGroup);
 const menu=document.querySelector('#main-menu'),hud=document.querySelector('#hud');const scoreEl=document.querySelector('#score'),ammoEl=document.querySelector('#ammo'),weaponEl=document.querySelector('#weapon');
 const msg=document.createElement('div');msg.id='message';document.body.appendChild(msg);function announce(t){msg.textContent=t;msg.classList.add('show');setTimeout(()=>msg.classList.remove('show'),2200)}
-function start(){menu.hidden=true;hud.hidden=false;active=true;intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';setWeapon(2);playerCar.trunk.rotation.x=0;pickupGroup.visible=true;for(const e of enemies){e.alive=true;e.state='wander';e.hideUntil=0;e.g.position.copy(e.home);scene.add(e.g);}camera.position.set(0,1.35,30);player.yaw=0;player.pitch=0;announce('You park beside the school. Getting out of the car...');}
+function start(){menu.hidden=true;hud.hidden=false;active=true;intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';setWeapon(2);playerCar.trunk.rotation.x=0;pickupGroup.visible=true;for(const e of enemies){e.alive=true;e.state='wander';e.hideUntil=0;e.panicUntil=0;e.g.position.copy(e.home);e.g.scale.set(1,1,1);scene.add(e.g);}camera.position.set(0,1.35,30);player.yaw=0;player.pitch=0;announce('You park beside the school. Getting out of the car...');}
 document.querySelector('#new-game').onclick=start;document.querySelector('#continue-game').onclick=()=>{if(active){menu.hidden=true;hud.hidden=false}};document.querySelector('#settings').onclick=()=>announce('Settings and control customization are coming next.');
 function setWeapon(i){weaponIndex=(i+3)%3;weaponEl.textContent=weapons[weaponIndex];ammoEl.textContent='AMMO: '+ammo[weaponIndex];weaponModels.forEach((g,n)=>g.visible=n===weaponIndex);}
 function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][weaponIndex]))return;lastShot=performance.now();if(ammo[weaponIndex]<=0){announce('OUT OF AMMO');return}ammo[weaponIndex]--;ammoEl.textContent='AMMO: '+ammo[weaponIndex];muzzleFlash.visible=true;setTimeout(()=>{muzzleFlash.visible=false},65);const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const targets=enemies.filter(e=>e.alive).map(e=>e.g);const hits=ray.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;while(obj.parent&&!enemies.some(e=>e.g===obj))obj=obj.parent;const enemy=enemies.find(e=>e.g===obj);if(enemy&&enemy.alive){enemy.alive=false;scene.remove(enemy.g);score++;scoreEl.textContent='SCORE: '+score;}}}
@@ -164,14 +164,32 @@ function blocked(x,z){
 let last=performance.now();function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.04);last=now;if(active){camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0);if(!carExit){const t=THREE.MathUtils.clamp((now-exitStarted)/2200,0,1);camera.position.set(2.5*t,1.7,30+Math.sin(t*Math.PI)*.25);if(t>=1){carExit=true;announce('Go to the trunk. Tap USE to open it, then USE again to collect your weapons.');}}else{const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveZ;const str=(keys.has('d')?1:0)-(keys.has('a')?1:0)+moveX;const speed=7;const nx=camera.position.x+(Math.sin(player.yaw)*f+Math.cos(player.yaw)*str)*speed*dt;const nz=camera.position.z+(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*str)*speed*dt;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz;if(!intro)pickupGroup.rotation.y=Math.sin(now*.001)*.025;}}
 for(const e of enemies){if(!e.alive)continue;
   const dx=e.g.position.x-camera.position.x,dz=e.g.position.z-camera.position.z,dist=Math.hypot(dx,dz);
-  if(dist<9&&e.state==='wander'){e.state=Math.random()<.45?'hide':'flee';e.hideUntil=now+7000;}
-  if(e.state==='hide'){
-    if(now<e.hideUntil){e.g.position.x=e.home.x+Math.sin(e.phase)*.15;e.g.position.z=e.home.z+Math.cos(e.phase)*.15;continue;}
-    if(dist>18&&Math.random()<.1)e.state='wander';else {e.hideUntil=now+2500;continue;}
+  if(dist<11&&e.state==='wander'){
+    const choice=Math.random();
+    e.state=choice<.38?'hide':choice<.83?'flee':'freeze';
+    e.hideUntil=now+7000;e.panicUntil=now+3500;
+    e.hideX=e.g.position.x;e.hideZ=e.g.position.z;
   }
-  if(e.state==='flee'&&dist>22)e.state='wander';
-  if(e.state==='flee'&&dist>0.1){e.g.position.x+=dx/dist*2.1*dt;e.g.position.z+=dz/dist*2.1*dt;}
-  else if(e.state==='wander'){e.g.position.x=e.home.x+Math.sin(now*.00035+e.phase)*.7;e.g.position.z=e.home.z+Math.cos(now*.0003+e.phase)*.7;}
+  if(e.state==='hide'){
+    // Crouch in the remembered hiding spot and remain there indefinitely.
+    e.g.scale.y=.48;e.g.position.x=e.hideX;e.g.position.z=e.hideZ;
+    if(dist>22&&Math.random()<.1){e.state='wander';e.g.scale.y=1;}
+    continue;
+  }
+  if(e.state==='freeze'){
+    if(now<e.panicUntil)continue;
+    e.state='flee';
+  }
+  if(e.state==='flee'&&dist>25)e.state='wander';
+  if(e.state==='flee'&&dist>0.1){
+    const nx=e.g.position.x+dx/dist*1.8*dt,nz=e.g.position.z+dz/dist*1.8*dt;
+    if(!blocked(nx,e.g.position.z))e.g.position.x=nx;
+    if(!blocked(e.g.position.x,nz))e.g.position.z=nz;
+    e.g.rotation.y=Math.atan2(dx,dz);
+  }else if(e.state==='wander'){
+    const nx=e.home.x+Math.sin(now*.00025+e.phase)*.7,nz=e.home.z+Math.cos(now*.00022+e.phase)*.7;
+    if(!blocked(nx,nz)){e.g.position.x=nx;e.g.position.z=nz;}
+  }
 }
 renderer.render(scene,camera)}requestAnimationFrame(tick);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
