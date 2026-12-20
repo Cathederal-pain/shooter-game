@@ -313,12 +313,19 @@ for(const classmates of classmatesByRoom.values()){
 const pickupGroup=new THREE.Group();pickupGroup.position.set(0,0,18);scene.add(pickupGroup);box(0,1.3,0,2.3,.18,1.0,mats.dark,pickupGroup);box(-.6,1.55,0,.18,.25,.18,mats.trim,pickupGroup);
 const menu=document.querySelector('#main-menu'),hud=document.querySelector('#hud');const scoreEl=document.querySelector('#score'),ammoEl=document.querySelector('#ammo'),weaponEl=document.querySelector('#weapon');
 const msg=document.createElement('div');msg.id='message';document.body.appendChild(msg);function announce(t){msg.textContent=t;msg.classList.add('show');setTimeout(()=>msg.classList.remove('show'),2200)}
-// Original synthesized retro sound effects; audio starts only after the player interacts.
+// Synthesized retro effects. Unlock the WebAudio engine directly from touch/click
+// because Android WebView keeps audio suspended until a user gesture.
 let audioCtx=null,masterVolume=.22;
-function sound(type){
+function unlockAudio(){
  try{
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  if(!audioCtx)audioCtx=new AC();if(audioCtx.state==='suspended')audioCtx.resume();
+  if(!audioCtx)audioCtx=new AC();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+ }catch(e){}
+}
+function sound(type){
+ try{
+  unlockAudio();if(!audioCtx||audioCtx.state!=='running'||masterVolume<=0)return;
   const t=audioCtx.currentTime,g=audioCtx.createGain();g.gain.setValueAtTime(masterVolume,t);g.connect(audioCtx.destination);
   const osc=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter();osc.connect(filter);filter.connect(g);
   if(type==='shot'){
@@ -326,7 +333,12 @@ function sound(type){
   }else if(type==='hit'){
    osc.type='square';osc.frequency.setValueAtTime(520,t);osc.frequency.exponentialRampToValueAtTime(190,t+.22);g.gain.setValueAtTime(masterVolume*.45,t);g.gain.exponentialRampToValueAtTime(.001,t+.24);osc.start(t);osc.stop(t+.25);
   }else if(type==='scream'){
-   osc.type='sawtooth';osc.frequency.setValueAtTime(440,t);osc.frequency.linearRampToValueAtTime(660,t+.12);osc.frequency.exponentialRampToValueAtTime(95,t+.62);filter.type='bandpass';filter.frequency.value=850;filter.Q.value=2;g.gain.setValueAtTime(masterVolume*.34,t);g.gain.setValueAtTime(masterVolume*.28,t+.28);g.gain.exponentialRampToValueAtTime(.001,t+.65);osc.start(t);osc.stop(t+.66);
+   // Layered, descending vocal-like tones make the defeat scream audible on small phone speakers.
+   const o2=audioCtx.createOscillator(),g2=audioCtx.createGain(),f2=audioCtx.createBiquadFilter();
+   o2.type='triangle';o2.frequency.setValueAtTime(610,t);o2.frequency.linearRampToValueAtTime(790,t+.1);o2.frequency.exponentialRampToValueAtTime(125,t+.72);
+   f2.type='bandpass';f2.frequency.value=1050;f2.Q.value=1.1;o2.connect(f2);f2.connect(g2);g2.connect(audioCtx.destination);
+   g2.gain.setValueAtTime(masterVolume*.32,t);g2.gain.setValueAtTime(masterVolume*.26,t+.3);g2.gain.exponentialRampToValueAtTime(.001,t+.76);
+   osc.type='sawtooth';osc.frequency.setValueAtTime(390,t);osc.frequency.linearRampToValueAtTime(560,t+.13);osc.frequency.exponentialRampToValueAtTime(105,t+.68);filter.type='bandpass';filter.frequency.value=760;filter.Q.value=1.4;g.gain.setValueAtTime(masterVolume*.3,t);g.gain.setValueAtTime(masterVolume*.24,t+.28);g.gain.exponentialRampToValueAtTime(.001,t+.7);osc.start(t);osc.stop(t+.71);o2.start(t);o2.stop(t+.77);
   }else if(type==='step'){
    osc.type='triangle';osc.frequency.setValueAtTime(72,t);osc.frequency.exponentialRampToValueAtTime(35,t+.07);g.gain.setValueAtTime(masterVolume*.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);osc.start(t);osc.stop(t+.09);
   }else if(type==='door'){
@@ -335,7 +347,7 @@ function sound(type){
  }catch(e){}
 }
 function start(){hasStarted=true;setAiming(false);menu.hidden=true;hud.hidden=false;active=true;intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;hideReservations.clear();score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';setWeapon(2);playerCar.trunk.rotation.x=0;pickupGroup.visible=true;for(const d of doors){d.open=false;d.destroyed=false;d.health=3;d.group.rotation.set(0,0,0);if(!d.group.parent)scene.add(d.group);}for(const l of lockers){l.open=false;l.searched=false;l.door.rotation.set(0,0,0);}for(const e of enemies){e.alive=true;e.state='wander';e.hideSpot=null;e.hideUntil=0;e.hideCheckAt=0;e.hideX=e.home.x;e.hideZ=e.home.z;e.panicUntil=0;e.g.visible=true;e.g.position.copy(e.home);e.g.scale.set(1,1,1);e.g.rotation.set(0,0,0);scene.add(e.g);}currentFloor=0;camera.position.set(0,1.35,30);player.yaw=0;player.pitch=0;announce('You park beside the school. Getting out of the car...');}
-document.querySelector('#new-game').onclick=start;document.querySelector('#continue-game').onclick=()=>{if(!hasStarted){start();return;}active=true;menu.hidden=true;hud.hidden=false;};
+document.querySelector('#new-game').onclick=()=>{unlockAudio();start();};document.querySelector('#continue-game').onclick=()=>{if(!hasStarted){start();return;}active=true;menu.hidden=true;hud.hidden=false;};
 const pauseButton=document.querySelector('#pause-game');
 pauseButton.onclick=()=>{if(!active)return;active=false;setAiming(false);hud.hidden=true;menu.hidden=false;announce('GAME PAUSED');};
 const settingsPanel=document.querySelector('#settings-panel');
@@ -386,6 +398,7 @@ function loadControlSettings(){
 }
 const openSettings=()=>{settingsPanel.hidden=false;loadControlSettings();};document.querySelector('#settings').onclick=openSettings;document.querySelector('#customize-controls').onclick=openSettings;
 document.querySelector('#close-settings').onclick=()=>{settingsPanel.hidden=true;saveControlSettings();};
+ document.querySelector('#settings').addEventListener('click',unlockAudio,{once:false});
 for(const el of [volumeControl,sizeControl,opacityControl])el.addEventListener('input',applyControlSettings);graphicsQuality.addEventListener('change',()=>{applyGraphicsQuality();saveControlSettings();announce('Graphics set to '+graphicsQuality.options[graphicsQuality.selectedIndex].text+'.');});
 moveControl.addEventListener('change',()=>{controlMoveMode=moveControl.checked;announce(controlMoveMode?'Drag the control buttons to reposition them.':'Control positioning locked.');applyControlSettings();});
 document.querySelector('#save-controls').onclick=()=>{saveControlSettings();controlMoveMode=false;moveControl.checked=false;applyControlSettings();announce('Control layout saved.');};
@@ -402,7 +415,7 @@ function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][w
 const aimButton=document.querySelector('#aim');
 function setAiming(on){aiming=!!on&&active&&intro;aimButton.classList.toggle('pressed',aiming);aimButton.setAttribute('aria-pressed',String(aiming));aimButton.textContent=aiming?'AIM ON':'AIM';document.querySelector('#hud').classList.toggle('aiming',aiming);}
 aimButton.addEventListener('click',()=>setAiming(!aiming));
-document.querySelector('#shoot').onclick=shoot;document.querySelector('#weapon').addEventListener('click',()=>setWeapon((weaponIndex+1)%3));
+document.querySelector('#shoot').onclick=()=>{unlockAudio();shoot();};document.querySelector('#weapon').addEventListener('click',()=>setWeapon((weaponIndex+1)%3));
 // Keep look and movement as separate touch controls. A joystick touch must never rotate the camera.
 let lookId=null,lastX=0,lastY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{
@@ -437,7 +450,7 @@ function releaseJoystick(e){
  joyPointerId=null;moveX=0;moveZ=0;
 }
 joy.addEventListener('pointerdown',e=>{
- if(!active||joyPointerId!==null)return;
+ unlockAudio();if(!active||joyPointerId!==null)return;
  e.preventDefault();e.stopPropagation();
  joyPointerId=e.pointerId;
  try{joy.setPointerCapture(e.pointerId);}catch(err){}
