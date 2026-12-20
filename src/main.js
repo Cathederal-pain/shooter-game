@@ -436,16 +436,18 @@ function blocked(x,z,floorY=currentFloor*lowerY,hideType=''){
 }
 let last=performance.now(),nextFootstep=0;function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.04);last=now;if(active){camera.rotation.order='YXZ';camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?54:82,Math.min(1,dt*10));camera.updateProjectionMatrix();weaponRecoil=THREE.MathUtils.lerp(weaponRecoil,0,Math.min(1,dt*13));weaponRig.position.set(.42,aiming?-.48:-.38+weaponRecoil*.035,aiming?-.92:-.82+weaponRecoil*.16);weaponRig.rotation.x=-weaponRecoil*.12;camera.rotation.set(player.pitch,player.yaw,0);if(!carExit){const t=THREE.MathUtils.clamp((now-exitStarted)/2200,0,1);camera.position.set(2.5*t,1.7,30+Math.sin(t*Math.PI)*.25);if(t>=1){carExit=true;announce('Go to the trunk. Tap USE to open it, then USE again to collect your weapons.');}}else{const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveZ;const str=(keys.has('d')?1:0)-(keys.has('a')?1:0)+moveX;const speed=aiming?5.2:7;if(intro&&(Math.abs(f)+Math.abs(str)>.18)&&now>nextFootstep){sound('step');nextFootstep=now+390;}const nx=camera.position.x+(Math.sin(player.yaw)*f+Math.cos(player.yaw)*str)*speed*dt;const nz=camera.position.z+(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*str)*speed*dt;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz;if(!intro)pickupGroup.rotation.y=Math.sin(now*.001)*.025;}}
 if(active)for(const e of enemies){if(!e.alive)continue;
-  const moving=e.state==='wander'||e.state==='flee';
-  const talking=e.state==='talk';
-  const gait=moving||talking?Math.sin(now*(talking?.0035:.008)+e.phase):0;
-  e.arms[0].rotation.x=talking?gait*.24:gait*.52;e.arms[1].rotation.x=talking?-gait*.24:-gait*.52;
-  if(talking&&e.talkPartner)e.g.rotation.y=Math.atan2(e.talkPartner.x-e.g.position.x,e.talkPartner.z-e.g.position.z);
-  e.legs[0].rotation.x=talking?0:-gait*.58;e.legs[1].rotation.x=talking?0:gait*.58;
-  e.g.position.y=e.home.y+(e.state==='hide'?0:Math.abs(gait)*.035);
   const dx=e.g.position.x-camera.position.x,dz=e.g.position.z-camera.position.z,dist=Math.hypot(dx,dz);
-  // Avoid drawing distant classmates on lower-powered Android phones.
+  // Avoid drawing or animating distant classmates on lower-powered Android phones.
   e.g.visible=dist<68;
+  if(dist<68){
+   const moving=e.state==='wander'||e.state==='flee';
+   const talking=e.state==='talk';
+   const gait=moving||talking?Math.sin(now*(talking?.0035:.008)+e.phase):0;
+   e.arms[0].rotation.x=talking?gait*.24:gait*.52;e.arms[1].rotation.x=talking?-gait*.24:-gait*.52;
+   if(talking&&e.talkPartner)e.g.rotation.y=Math.atan2(e.talkPartner.x-e.g.position.x,e.talkPartner.z-e.g.position.z);
+   e.legs[0].rotation.x=talking?0:-gait*.58;e.legs[1].rotation.x=talking?0:gait*.58;
+   e.g.position.y=e.home.y+(e.state==='hide'?0:Math.abs(gait)*.035);
+  }
   if(dist<11&&(e.state==='wander'||e.state==='talk')){
     const choice=Math.random();
     e.state=choice<.38?'hide':choice<.83?'flee':'freeze';
