@@ -26,6 +26,7 @@ label('PARKING LOT',0,1.5,63);
 const schoolFloor=mats.concrete;
 function roomFloor(x,z,w,d,y=0){box(x,y-.12,z,w,.22,d,schoolFloor);}
 const solidWalls=[];
+const doors=[];
 function wall(x,z,w,d,h=3.2,y=1.6){
  box(x,y,z,w,h,d,mats.trim);
  solidWalls.push({x,z,rx:w/2+.18,rz:d/2+.18});
@@ -39,6 +40,16 @@ function room(x,z,w,d,name,y=0){
  const opening=Math.min(2.8,Math.max(1.8,w*.42));
  const side=(w-opening)/2;
  if(side>.16){wall(x-(opening/2+side/2),z+d/2,side,.22);wall(x+(opening/2+side/2),z+d/2,side,.22);}
+ // Hinged door panel across the south-facing doorway.
+ const doorWidth=Math.min(1.72,opening-.12);
+ const door=new THREE.Group();
+ door.position.set(x-doorWidth/2,y+1.3,z+d/2);
+ const leaf=box(doorWidth/2,0,0,doorWidth,2.6,.16,mats.wood,door);
+ box(doorWidth/2,0,-.095,doorWidth-.12,2.42,.035,mats.trim,door);
+ box(doorWidth-.22,0,-.12,.055,.2,.055,mats.yellow,door);
+ scene.add(door);
+ const locked=(doors.length%4===2);
+ doors.push({group:door,leaf,room:name||'Room',x,z:z+d/2,y,doorWidth,open:false,locked,destroyed:false,health:3});
  if(name)label(name,x,y+2.35,z);
 }
 function corridor(x,z,w,d,y=0){roomFloor(x,z,w,d,y);}
@@ -317,7 +328,7 @@ for(const el of document.querySelectorAll('#controls button,#joystick')){
 }
 loadControlSettings();
 function setWeapon(i){weaponIndex=(i+3)%3;weaponEl.textContent=weapons[weaponIndex];ammoEl.textContent='AMMO: '+ammo[weaponIndex];weaponModels.forEach((g,n)=>g.visible=n===weaponIndex);}
-function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][weaponIndex]))return;lastShot=performance.now();sound('shot');if(ammo[weaponIndex]<=0){announce('OUT OF AMMO');return}ammo[weaponIndex]--;weaponRecoil=1;ammoEl.textContent='AMMO: '+ammo[weaponIndex];muzzleFlash.visible=true;setTimeout(()=>{muzzleFlash.visible=false},65);const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const targets=enemies.filter(e=>e.alive).map(e=>e.g);const hits=ray.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;while(obj.parent&&!enemies.some(e=>e.g===obj))obj=obj.parent;const enemy=enemies.find(e=>e.g===obj);if(enemy&&enemy.alive){enemy.alive=false;scene.remove(enemy.g);sound('scream');sound('hit');score++;scoreEl.textContent='SCORE: '+score;}}}
+function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][weaponIndex]))return;lastShot=performance.now();sound('shot');if(ammo[weaponIndex]<=0){announce('OUT OF AMMO');return}ammo[weaponIndex]--;weaponRecoil=1;ammoEl.textContent='AMMO: '+ammo[weaponIndex];muzzleFlash.visible=true;setTimeout(()=>{muzzleFlash.visible=false},65);const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const targets=[...enemies.filter(e=>e.alive).map(e=>e.g),...doors.filter(d=>!d.destroyed&&!d.open).map(d=>d.group)];const hits=ray.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;let enemy=enemies.find(e=>{let n=obj;while(n){if(n===e.g)return true;n=n.parent;}return false;});if(enemy&&enemy.alive){enemy.alive=false;scene.remove(enemy.g);sound('scream');sound('hit');score++;scoreEl.textContent='SCORE: '+score;}else{const door=doors.find(d=>{let n=obj;while(n){if(n===d.group)return true;n=n.parent;}return false;});if(door&&door.locked){door.health--;announce(door.health>0?'Locked door damaged. Keep shooting!':'Door shot down!');if(door.health<=0){door.destroyed=true;scene.remove(door.group);}}}}}
 const aimButton=document.querySelector('#aim');
 function setAiming(on){aiming=!!on&&active&&intro;aimButton.classList.toggle('pressed',aiming);aimButton.setAttribute('aria-pressed',String(aiming));aimButton.textContent=aiming?'AIM ON':'AIM';document.querySelector('#hud').classList.toggle('aiming',aiming);}
 aimButton.addEventListener('click',()=>setAiming(!aiming));
@@ -336,7 +347,15 @@ function interact(){
   else announce('Walk around to the back of your car.');
   return;
  }
- // Lockers can be opened, searched once, and closed again with USE.
+ // Use the nearest school door first. Locked doors must be shot down.
+ const nearbyDoor=doors.find(d=>!d.destroyed&&Math.abs(d.y-currentFloor*lowerY)<.2&&Math.hypot(camera.position.x-d.x,camera.position.z-d.z)<2.7);
+ if(nearbyDoor){
+  if(nearbyDoor.locked){announce('DOOR LOCKED — SHOOT THE DOOR DOWN!');}
+  else if(!nearbyDoor.open){nearbyDoor.open=true;nearbyDoor.group.rotation.y=-.95;announce('Door opened.');}
+  else{nearbyDoor.open=false;nearbyDoor.group.rotation.y=0;announce('Door closed.');}
+  return;
+ }
+ // Lockers can still be opened and searched with USE.
  const nearbyLocker=lockers.find(l=>Math.hypot(camera.position.x-l.x,camera.position.z-l.z)<2.8);
  if(nearbyLocker){
   if(!nearbyLocker.open){
@@ -369,6 +388,7 @@ function blocked(x,z){
   for(const o of vehicleObstacles){if(Math.abs(x-o.x)<o.rx && Math.abs(z-o.z)<o.rz)return true;}
   // Physical collision against room walls, with openings left clear for doorways.
   for(const w of solidWalls){if(Math.abs(x-w.x)<w.rx+.28&&Math.abs(z-w.z)<w.rz+.28)return true;}
+  for(const d of doors){if(!d.destroyed&&!d.open&&Math.abs(d.y-currentFloor*lowerY)<.2&&Math.abs(x-d.x)<d.doorWidth/2+.25&&Math.abs(z-d.z)<.28)return true;}
   // Keep movement within the blueprint footprint.
   if(z < -82 && z > -16 && (x < -40 || x > 52)) return true;
   return false;
