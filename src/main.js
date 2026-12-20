@@ -25,8 +25,9 @@ for(let x of [-26,-20,-14,14,20,26]){cyl(x,2.2,-14,.22,4,mats.wood);const crown=
 for(let x of [-38,38]){cyl(x,3,2,.12,6,mats.dark);box(x,6,2,.8,.2,.8,mats.trim);}
 // Parking vehicles, each with separated body, cabin, wheels, glass and lights.
 function car(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const bodyMat=new THREE.MeshStandardMaterial({color});box(0,.8,0,4.2,1.15,7,bodyMat,g);box(0,1.65,-.25,3.45,.95,3.65,mats.glass,g);for(const wx of [-1.65,1.65])for(const wz of [-2.25,2.25]){const w=cyl(wx,.55,wz,.62,.35,mats.dark,g);w.rotation.z=Math.PI/2;}for(const wx of [-1.45,1.45])box(wx,1.05,3.53,.55,.28,.08,mats.trim,g);const trunk=box(0,1.45,3.58,3.3,.12,.18,mats.dark,g);return {g,trunk}}
+const vehicleObstacles=[];
 const carColors=['#526a83','#8b443a','#c4c2b8','#48514b','#9a805b','#405e68','#6b6c78','#a8a39a'];let playerCar;
-for(let row=0;row<5;row++)for(let col=0;col<9;col++){const x=-30+col*7.5,z=30+row*12;if(row===0&&col===4){playerCar=car(x,z,'#303d50');}else car(x,z,carColors[(row*9+col)%carColors.length]);}
+for(let row=0;row<5;row++)for(let col=0;col<9;col++){const x=-30+col*7.5,z=30+row*12;if(row===0&&col===4){playerCar=car(x,z,'#303d50');}else {const parked=car(x,z,carColors[(row*9+col)%carColors.length]);vehicleObstacles.push({x,z,rx:2.6,rz:3.9});}}
 const player={x:0,z:18,yaw:0,pitch:0,speed:0};camera.position.set(0,1.7,18);
 let active=false,intro=false,weaponIndex=2,score=0,ammo=[300,300,300],lastShot=0,carExit=false,exitStarted=0,trunkOpen=false;const weapons=['SHOTGUN','CARBINE','PISTOL'];
 const enemies=[];function alien(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(0,1.05,0,.42,1.25,mats.alien,g);const head=new THREE.Mesh(new THREE.SphereGeometry(.43,10,8),mats.alien);head.position.y=1.9;g.add(head);for(let ex of [-.17,.17]){const e=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),mats.eye);e.position.set(ex,1.98,-.36);g.add(e)}for(let sx of [-.48,.48])box(sx,1.05,0,.18,.9,.2,mats.alien,g);enemies.push({g,alive:true,home:new THREE.Vector3(x,0,z),phase:Math.random()*6});}
@@ -49,7 +50,19 @@ const joy=document.querySelector('#joystick');let moveX=0,moveZ=0;joy.addEventLi
 const keys=new Set();addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.key==='1')setWeapon(0);if(e.key==='2')setWeapon(1);if(e.key==='3')setWeapon(2);if(e.key===' '){e.preventDefault();shoot()}if(e.key.toLowerCase()==='e')interact()});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 function interact(){if(!active)return;if(!intro){if(!carExit){announce('Wait for the car-exit animation.');return;}const d=Math.hypot(camera.position.x,camera.position.z-33.5);if(d<5){if(!trunkOpen){trunkOpen=true;playerCar.trunk.rotation.x=-.85;announce('Trunk opened. Take your weapons.');return;}announce('You collect the shotgun, carbine and pistol.');intro=true;setWeapon(2);pickupGroup.visible=false;}else announce('Walk around to the back of your car.');return;}if(camera.position.z<-25&&Math.abs(camera.position.x)<8)announce('School entrance reached. Explore the building.');}
 const use=document.createElement('button');use.id='use';use.textContent='USE';document.querySelector('#controls').appendChild(use);use.onclick=interact;
-let last=performance.now();function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.04);last=now;if(active){camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0);if(!carExit){const t=THREE.MathUtils.clamp((now-exitStarted)/2200,0,1);camera.position.set(2.5*t,1.7,30+Math.sin(t*Math.PI)*.25);if(t>=1){carExit=true;announce('Go to the trunk. Tap USE to open it, then USE again to collect your weapons.');}}else if(intro){const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveZ;const str=(keys.has('d')?1:0)-(keys.has('a')?1:0)+moveX;const speed=7;const nx=camera.position.x+(Math.sin(player.yaw)*f+Math.cos(player.yaw)*str)*speed*dt;const nz=camera.position.z+(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*str)*speed*dt;camera.position.x=THREE.MathUtils.clamp(nx,-38,38);camera.position.z=THREE.MathUtils.clamp(nz,-65,70);}else{camera.position.set(0,1.7,18);pickupGroup.rotation.y=Math.sin(now*.001)*.025;}}
+// Axis-aligned collision checks keep the player outside parked cars and solid school walls.
+function blocked(x,z){
+  if(x < -38 || x > 38 || z < -65 || z > 70) return true;
+  for(const o of vehicleObstacles){if(Math.abs(x-o.x)<o.rx && Math.abs(z-o.z)<o.rz)return true;}
+  // Main school exterior footprint; front entrance has a central doorway.
+  if(z < -32.9 && z > -64.5 && Math.abs(x)<36){
+    if(!(z>-34.5 && Math.abs(x)<3.7)) return true;
+  }
+  // Keep movement within the school's interior footprint.
+  if(z < -34.5 && z > -63.5 && (Math.abs(x)>33.2)) return true;
+  return false;
+}
+let last=performance.now();function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.04);last=now;if(active){camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0);if(!carExit){const t=THREE.MathUtils.clamp((now-exitStarted)/2200,0,1);camera.position.set(2.5*t,1.7,30+Math.sin(t*Math.PI)*.25);if(t>=1){carExit=true;announce('Go to the trunk. Tap USE to open it, then USE again to collect your weapons.');}}else if(intro){const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveZ;const str=(keys.has('d')?1:0)-(keys.has('a')?1:0)+moveX;const speed=7;const nx=camera.position.x+(Math.sin(player.yaw)*f+Math.cos(player.yaw)*str)*speed*dt;const nz=camera.position.z+(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*str)*speed*dt;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz;}else{camera.position.set(0,1.7,18);pickupGroup.rotation.y=Math.sin(now*.001)*.025;}}
 for(const e of enemies){if(!e.alive)continue;e.g.position.x=e.home.x+Math.sin(now*.00035+e.phase)*.7;e.g.position.z=e.home.z+Math.cos(now*.0003+e.phase)*.7;}
 renderer.render(scene,camera)}requestAnimationFrame(tick);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
