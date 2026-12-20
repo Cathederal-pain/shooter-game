@@ -45,11 +45,20 @@ function corridor(x,z,w,d,y=0){roomFloor(x,z,w,d,y);}
 corridor(0,-48,15,62);
 // Hallway locker banks: shallow enough to preserve a clear walking lane.
 const hallwayHideSpots=[];
+const lockers=[];
 for(const side of [-1,1])for(let n=0;n<9;n++){
  const z=-39-n*2.15,x=side*6.72;
+ // Individual locker body with a hinged door facing the corridor.
  box(x,1.08,z,.62,2.16,.52,mats.trim);
- box(x,1.08,z-.275,.54,2.02,.035,mats.dark);
- for(const ventY of [.72,.82])box(x,ventY,z-.3,.22,.035,.025,mats.glass);
+ box(x-side*.02,1.08,z,.53,2.02,.46,mats.dark);
+ const door=new THREE.Group();
+ door.position.set(x-side*.31,1.08,z-.27);
+ const panel=box(0,0,.27,.54,2.02,.045,mats.trim,door);
+ box(0,.0,.296,.49,1.91,.018,mats.dark,door);
+ for(const ventY of [-.34,-.24])box(0,ventY,.309,.22,.035,.018,mats.glass,door);
+ const handle=box(-side*.19,-.02,.326,.035,.16,.035,mats.yellow,door);
+ scene.add(door);
+ lockers.push({x:side*5.95,z,side,door,open:false,searched:false});
  hallwayHideSpots.push({x:side*5.92,z,y:0});
 }
 room(-29,-53,20,28,'LIBRARY');
@@ -325,6 +334,23 @@ function interact(){
   const d=Math.hypot(camera.position.x,camera.position.z-33.5);
   if(d<5){if(!trunkOpen){trunkOpen=true;playerCar.trunk.rotation.x=-.85;announce('Trunk opened. Take your weapons.');return;}announce('You collect the shotgun, carbine and pistol.');intro=true;setWeapon(2);pickupGroup.visible=false;}
   else announce('Walk around to the back of your car.');
+  return;
+ }
+ // Lockers can be opened, searched once, and closed again with USE.
+ const nearbyLocker=lockers.find(l=>Math.hypot(camera.position.x-l.x,camera.position.z-l.z)<2.8);
+ if(nearbyLocker){
+  if(!nearbyLocker.open){
+   nearbyLocker.open=true;
+   nearbyLocker.door.rotation.y=nearbyLocker.side*1.18;
+   announce('Locker opened. Tap USE again to search inside.');
+  }else if(!nearbyLocker.searched){
+   nearbyLocker.searched=true;
+   announce('You search the locker. It is empty.');
+  }else{
+   nearbyLocker.open=false;
+   nearbyLocker.door.rotation.y=0;
+   announce('Locker closed.');
+  }
   return;
  }
  const stair=stairZones.find(s=>Math.hypot(camera.position.x-s.x,camera.position.z-s.z)<3.5);
