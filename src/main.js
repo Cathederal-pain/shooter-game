@@ -421,6 +421,27 @@ function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][w
  blood.rotation.x=-Math.PI/2;
  blood.position.set(enemy.g.position.x,enemy.home.y+.018,enemy.g.position.z);
  scene.add(blood);
+ // Permanent blood decals splatter onto nearby walls, desks, lockers and other solid surfaces.
+ const splatOrigin=new THREE.Vector3(enemy.g.position.x,enemy.home.y+1.05,enemy.g.position.z);
+ const splatRay=new THREE.Raycaster();
+ const upAxis=new THREE.Vector3(0,0,1);
+ const surfaceMeshes=[];
+ scene.traverse(node=>{if(node.isMesh&&node!==corpse&&node!==blood&&node.visible)surfaceMeshes.push(node);});
+ for(let i=0;i<18;i++){
+  const angle=(i/18)*Math.PI*2+(Math.random()-.5)*.22;
+  const elevation=(Math.random()-.5)*.62;
+  const direction=new THREE.Vector3(Math.cos(angle),elevation,Math.sin(angle)).normalize();
+  splatRay.set(splatOrigin,direction);
+  splatRay.far=2.65;
+  const stainHit=splatRay.intersectObjects(surfaceMeshes,false).find(hit=>hit.distance>.12&&hit.object!==enemy.g);
+  if(!stainHit||!stainHit.face)continue;
+  const normal=stainHit.face.normal.clone().transformDirection(stainHit.object.matrixWorld).normalize();
+  const stain=new THREE.Mesh(new THREE.PlaneGeometry(.28+Math.random()*.34,.3+Math.random()*.42),new THREE.MeshBasicMaterial({map:window.__shooterBloodTexture,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));
+  stain.position.copy(stainHit.point).addScaledVector(normal,.012);
+  stain.quaternion.setFromUnitVectors(upAxis,normal);
+  stain.rotateZ(Math.random()*Math.PI*2);
+  scene.add(stain);
+ }
  showHitMarker();sound('scream');sound('hit');score++;scoreEl.textContent='SCORE: '+score;
 }else{const door=doors.find(d=>{let n=obj;while(n){if(n===d.group)return true;n=n.parent;}return false;});if(door&&door.locked){door.health--;announce(door.health>0?'Locked door damaged. Keep shooting!':'Door shot down!');if(door.health<=0){door.destroyed=true;scene.remove(door.group);}}}}}
 const aimButton=document.querySelector('#aim');
