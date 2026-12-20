@@ -251,7 +251,7 @@ for(const e of enemies){if(!e.alive)continue;
   const gait=moving?Math.sin(now*.008+e.phase):0;
   e.arms[0].rotation.x=gait*.52;e.arms[1].rotation.x=-gait*.52;
   e.legs[0].rotation.x=-gait*.58;e.legs[1].rotation.x=gait*.58;
-  e.g.position.y=(e.state==='hide'?0:Math.abs(gait)*.035);
+  e.g.position.y=e.home.y+(e.state==='hide'?0:Math.abs(gait)*.035);
   const dx=e.g.position.x-camera.position.x,dz=e.g.position.z-camera.position.z,dist=Math.hypot(dx,dz);
   if(dist<11&&e.state==='wander'){
     const choice=Math.random();
