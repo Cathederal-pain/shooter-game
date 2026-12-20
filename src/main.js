@@ -86,12 +86,12 @@ function classroomDesk(x,z,roomName){
   const hx=x,hz=z+dz;
   box(hx,.78,hz,1.12,.12,.76,mats.wood);
   for(const dx of [-.46,.46])for(const zz of [-.28,.28])box(hx+dx,.39,hz+zz,.07,.78,.07,mats.trim);
-  box(hx+1.02,.52,hz,.58,.12,.58,mats.wood);
-  for(const dx of [.78,1.26])for(const zz of [-.2,.2])box(hx+dx,.26,hz+zz,.055,.52,.055,mats.trim);
-  box(hx+1.02,.79,hz,.58,.08,.58,mats.wood);
+  box(hx+.55,.52,hz,.58,.12,.58,mats.wood);
+  for(const dx of [.31,.79])for(const zz of [-.2,.2])box(hx+dx,.26,hz+zz,.055,.52,.055,mats.trim);
+  box(hx+.55,.79,hz,.58,.08,.58,mats.wood);
   classroomHideSpots.push({x:hx,z:hz,y:0,kind:'desk',room:roomName});
   furnitureObstacles.push({x:hx,z:hz,y:0,rx:.66,rz:.46});
-  furnitureObstacles.push({x:hx+1.02,z:hz,y:0,rx:.36,rz:.36});
+  furnitureObstacles.push({x:hx+.55,z:hz,y:0,rx:.36,rz:.36});
  }
  // A simple chalk/white board on the front wall of each classroom.
  box(x,1.95,z-5.38,Math.min(2.8,3.2),1.15,.08,mats.dark);
@@ -172,7 +172,7 @@ function registerNpcRoom(name,cx,cz,w,d,count=10,floorY=0){
  const cols=w<5?2:w<9?3:5,rows=Math.ceil(count/cols);
  for(let i=0;i<count;i++){
   const col=i%cols,row=Math.floor(i/cols);
-  const x=cols===1?cx:cx-w*.3+col*(w*.6/(cols-1));
+  const x=cols===1?cx:cx-(w/2-.55)+col*((w-1.1)/(cols-1));
   const z=cz-d*.36+row*(d*.72/Math.max(1,rows-1));
   npcSpawnRegistry.push({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+String(i+1).padStart(2,'0'),room:name,x,z,y:floorY});
  }
