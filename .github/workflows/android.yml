@@ -25,6 +25,10 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: npx cap add android
+      - name: Generate centered asexual flag app icons
+        run: |
+          python3 -m pip install --user Pillow
+          python3 scripts/generate-android-icon.py
       - run: npx cap sync android
       - name: Lock the Android app to landscape
         run: |
