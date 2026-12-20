@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 
 const root=document.querySelector('#game');
-const scene=new THREE.Scene();scene.background=new THREE.Color('#a9b8c0');scene.fog=new THREE.Fog('#a9b8c0',45,190);
-const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,260);camera.position.set(0,1.7,18);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;root.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe8f1ff,0x58604c,2.1));const sun=new THREE.DirectionalLight(0xffedce,2.2);sun.position.set(-35,55,30);scene.add(sun);
-const mats={asphalt:new THREE.MeshStandardMaterial({color:'#34383a'}),concrete:new THREE.MeshStandardMaterial({color:'#aaa99f'}),grass:new THREE.MeshStandardMaterial({color:'#52664a'}),brick:new THREE.MeshStandardMaterial({color:'#a99b85'}),trim:new THREE.MeshStandardMaterial({color:'#e2d9c8'}),glass:new THREE.MeshStandardMaterial({color:'#496775',metalness:.25,roughness:.25}),dark:new THREE.MeshStandardMaterial({color:'#20252a'}),yellow:new THREE.MeshStandardMaterial({color:'#e6bd45'}),green:new THREE.MeshStandardMaterial({color:'#9ab0a0'}),wood:new THREE.MeshStandardMaterial({color:'#795c43'}),alien:new THREE.MeshStandardMaterial({color:'#829b82'}),eye:new THREE.MeshStandardMaterial({color:'#c8ff78',emissive:'#6caa27',emissiveIntensity:1.5})};
+// Retro 1990s-inspired 3D shooter look: chunky geometry, pixelated output, flat shading and distance haze.
+const scene=new THREE.Scene();scene.background=new THREE.Color('#8c9aa0');scene.fog=new THREE.Fog('#8c9aa0',34,125);
+const camera=new THREE.PerspectiveCamera(82,innerWidth/innerHeight,.1,240);camera.position.set(0,1.7,18);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(1);renderer.setSize(Math.max(320,Math.floor(innerWidth*.78)),Math.max(240,Math.floor(innerHeight*.78)),false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';renderer.domElement.style.imageRendering='pixelated';renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd6e0e3,0x3b4038,1.65));const sun=new THREE.DirectionalLight(0xffe5b8,1.45);sun.position.set(-28,42,24);scene.add(sun);
+const mats={asphalt:new THREE.MeshLambertMaterial({color:'#303438',flatShading:true}),concrete:new THREE.MeshLambertMaterial({color:'#99968b',flatShading:true}),grass:new THREE.MeshLambertMaterial({color:'#4b6247',flatShading:true}),brick:new THREE.MeshLambertMaterial({color:'#9b8c78',flatShading:true}),trim:new THREE.MeshLambertMaterial({color:'#d0c5ad',flatShading:true}),glass:new THREE.MeshLambertMaterial({color:'#3c5964'}),dark:new THREE.MeshLambertMaterial({color:'#171c20'}),yellow:new THREE.MeshLambertMaterial({color:'#c5a447'}),green:new THREE.MeshLambertMaterial({color:'#82968a'}),wood:new THREE.MeshLambertMaterial({color:'#70543d'}),hallway:new THREE.MeshLambertMaterial({color:'#967052'}),alien:new THREE.MeshLambertMaterial({color:'#788f78',flatShading:true}),eye:new THREE.MeshBasicMaterial({color:'#b9f36a'})};
 function box(x,y,z,w,h,d,material,group=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);group.add(m);return m}
 function cyl(x,y,z,r,h,material,group=scene){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,10),material);m.position.set(x,y,z);group.add(m);return m}
 function label(text,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#20313b';ctx.fillRect(0,0,512,128);ctx.fillStyle='#f5f0df';ctx.font='bold 58px sans-serif';ctx.textAlign='center';ctx.fillText(text,256,82);const tex=new THREE.CanvasTexture(c);const m=new THREE.Mesh(new THREE.PlaneGeometry(5,1.25),new THREE.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);scene.add(m)}
@@ -95,7 +96,7 @@ function registerNpcRoom(name,cx,cz,w,d,count=10,floorY=0){
 function alien(spawn){
  const g=new THREE.Group();g.position.set(spawn.x,spawn.y,spawn.z);scene.add(g);
  cyl(0,1.05,0,.42,1.25,mats.alien,g);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.43,10,8),mats.alien);head.position.y=1.9;g.add(head);
+ const head=new THREE.Mesh(new THREE.IcosahedronGeometry(.43,1),mats.alien);head.position.y=1.9;head.scale.set(.92,1.08,.9);g.add(head);const jaw=new THREE.Mesh(new THREE.BoxGeometry(.46,.22,.34),mats.alien);jaw.position.set(0,1.62,-.22);g.add(jaw);
  for(let ex of [-.17,.17]){const e=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),mats.eye);e.position.set(ex,1.98,-.36);g.add(e)}
  for(let sx of [-.48,.48])box(sx,1.05,0,.18,.9,.2,mats.alien,g);
  enemies.push({g,alive:true,spawnId:spawn.id,room:spawn.room,home:new THREE.Vector3(spawn.x,spawn.y,spawn.z),phase:enemies.length*.73,state:'wander',hideUntil:0});
