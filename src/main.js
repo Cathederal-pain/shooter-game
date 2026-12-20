@@ -82,6 +82,25 @@ const carColors=['#526a83','#8b443a','#c4c2b8','#48514b','#9a805b','#405e68','#6
 for(let row=0;row<5;row++)for(let col=0;col<9;col++){const x=-30+col*7.5,z=30+row*12;if(row===0&&col===4){playerCar=car(x,z,'#303d50');}else {const parked=car(x,z,carColors[(row*9+col)%carColors.length]);vehicleObstacles.push({x,z,rx:2.6,rz:3.9});}}
 const player={x:0,z:18,yaw:0,pitch:0,speed:0};camera.position.set(0,1.7,18);
 let active=false,intro=false,weaponIndex=2,score=0,ammo=[300,300,300],lastShot=0,carExit=false,exitStarted=0,trunkOpen=false;const weapons=['SHOTGUN','CARBINE','PISTOL'];
+// Chunky first-person weapon models attached to the camera, with separate silhouettes per weapon.
+const weaponRig=new THREE.Group();camera.add(weaponRig);weaponRig.position.set(.42,-.38,-.82);
+const weaponModels=[];
+function makeWeapon(kind){
+ const g=new THREE.Group();weaponRig.add(g);
+ const metal=new THREE.MeshLambertMaterial({color:'#34383c'}),grip=new THREE.MeshLambertMaterial({color:'#554638'}),steel=new THREE.MeshLambertMaterial({color:'#777b7c'});
+ const part=(x,y,z,w,h,d,m)=>box(x,y,z,w,h,d,m,g);
+ if(kind==='SHOTGUN'){
+  part(0,0,0,.22,.22,.72,metal);part(0,.04,-.48,.13,.13,.78,steel);part(0,-.17,.18,.18,.3,.24,grip);part(0,.15,-.1,.18,.09,.2,metal);
+ }else if(kind==='CARBINE'){
+  part(0,0,0,.2,.2,.75,metal);part(0,.02,-.58,.09,.09,.75,steel);part(0,-.19,.12,.17,.32,.2,grip);part(0,.16,-.12,.16,.1,.28,metal);part(0,-.02,.45,.14,.13,.45,grip);part(0,.15,-.5,.08,.07,.25,metal);
+ }else{
+  part(0,0,0,.22,.2,.42,metal);part(0,.01,-.34,.1,.1,.45,steel);part(0,-.18,.07,.17,.3,.18,grip);part(0,.13,-.05,.13,.08,.16,metal);
+ }
+ g.visible=false;weaponModels.push(g);
+}
+makeWeapon('SHOTGUN');makeWeapon('CARBINE');makeWeapon('PISTOL');
+const muzzleFlash=new THREE.Mesh(new THREE.IcosahedronGeometry(.12,0),new THREE.MeshBasicMaterial({color:'#ffd36a'}));muzzleFlash.position.set(0,.02,-1.08);weaponRig.add(muzzleFlash);muzzleFlash.visible=false;
+weaponModels[2].visible=true;
 const enemies=[];
 const npcSpawnRegistry=[];
 function registerNpcRoom(name,cx,cz,w,d,count=10,floorY=0){
@@ -126,8 +145,8 @@ const menu=document.querySelector('#main-menu'),hud=document.querySelector('#hud
 const msg=document.createElement('div');msg.id='message';document.body.appendChild(msg);function announce(t){msg.textContent=t;msg.classList.add('show');setTimeout(()=>msg.classList.remove('show'),2200)}
 function start(){menu.hidden=true;hud.hidden=false;active=true;intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';setWeapon(2);playerCar.trunk.rotation.x=0;pickupGroup.visible=true;for(const e of enemies){e.alive=true;e.state='wander';e.hideUntil=0;e.g.position.copy(e.home);scene.add(e.g);}camera.position.set(0,1.35,30);player.yaw=0;player.pitch=0;announce('You park beside the school. Getting out of the car...');}
 document.querySelector('#new-game').onclick=start;document.querySelector('#continue-game').onclick=()=>{if(active){menu.hidden=true;hud.hidden=false}};document.querySelector('#settings').onclick=()=>announce('Settings and control customization are coming next.');
-function setWeapon(i){weaponIndex=(i+3)%3;weaponEl.textContent=weapons[weaponIndex];ammoEl.textContent='AMMO: '+ammo[weaponIndex];}
-function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][weaponIndex]))return;lastShot=performance.now();if(ammo[weaponIndex]<=0){announce('OUT OF AMMO');return}ammo[weaponIndex]--;ammoEl.textContent='AMMO: '+ammo[weaponIndex];const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const targets=enemies.filter(e=>e.alive).map(e=>e.g);const hits=ray.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;while(obj.parent&&!enemies.some(e=>e.g===obj))obj=obj.parent;const enemy=enemies.find(e=>e.g===obj);if(enemy&&enemy.alive){enemy.alive=false;scene.remove(enemy.g);score++;scoreEl.textContent='SCORE: '+score;}}}
+function setWeapon(i){weaponIndex=(i+3)%3;weaponEl.textContent=weapons[weaponIndex];ammoEl.textContent='AMMO: '+ammo[weaponIndex];weaponModels.forEach((g,n)=>g.visible=n===weaponIndex);}
+function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][weaponIndex]))return;lastShot=performance.now();if(ammo[weaponIndex]<=0){announce('OUT OF AMMO');return}ammo[weaponIndex]--;ammoEl.textContent='AMMO: '+ammo[weaponIndex];muzzleFlash.visible=true;setTimeout(()=>{muzzleFlash.visible=false},65);const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const targets=enemies.filter(e=>e.alive).map(e=>e.g);const hits=ray.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;while(obj.parent&&!enemies.some(e=>e.g===obj))obj=obj.parent;const enemy=enemies.find(e=>e.g===obj);if(enemy&&enemy.alive){enemy.alive=false;scene.remove(enemy.g);score++;scoreEl.textContent='SCORE: '+score;}}}
 document.querySelector('#shoot').onclick=shoot;document.querySelector('#weapon').addEventListener('click',()=>setWeapon((weaponIndex+1)%3));
 let lookId=null,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(!active)return;lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(lookId!==e.pointerId||!active)return;player.yaw-=(e.clientX-lastX)*.004;player.pitch=THREE.MathUtils.clamp(player.pitch-(e.clientY-lastY)*.004,-1.25,1.25);lastX=e.clientX;lastY=e.clientY});renderer.domElement.addEventListener('pointerup',()=>lookId=null);
 const joy=document.querySelector('#joystick');let moveX=0,moveZ=0;joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);const r=joy.getBoundingClientRect();moveX=(e.clientX-r.left-r.width/2)/(r.width/2);moveZ=(e.clientY-r.top-r.height/2)/(r.height/2)});joy.addEventListener('pointermove',e=>{if(!joy.hasPointerCapture(e.pointerId))return;const r=joy.getBoundingClientRect();moveX=THREE.MathUtils.clamp((e.clientX-r.left-r.width/2)/(r.width/2),-1,1);moveZ=THREE.MathUtils.clamp((e.clientY-r.top-r.height/2)/(r.height/2),-1,1)});for(const ev of ['pointerup','pointercancel'])joy.addEventListener(ev,()=>{moveX=0;moveZ=0});
