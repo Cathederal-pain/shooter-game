@@ -80,7 +80,7 @@ room(-29,-75,20,12,'SCIENCE');
 // Individual classroom doors and partitions, following the repeated small-room blocks in the plan.
 const classroomHideSpots=[];
 const furnitureObstacles=[];
-function classroomDesk(x,z){
+function classroomDesk(x,z,roomName){
  // Two desk clusters, each with a chair and a clear crouch-space beneath the desktop.
  for(const dz of [-2.25,2.25]){
   const hx=x,hz=z+dz;
@@ -89,7 +89,7 @@ function classroomDesk(x,z){
   box(hx+1.02,.52,hz,.58,.12,.58,mats.wood);
   for(const dx of [.78,1.26])for(const zz of [-.2,.2])box(hx+dx,.26,hz+zz,.055,.52,.055,mats.trim);
   box(hx+1.02,.79,hz,.58,.08,.58,mats.wood);
-  classroomHideSpots.push({x:hx,z:hz,y:0,kind:'desk'});
+  classroomHideSpots.push({x:hx,z:hz,y:0,kind:'desk',room:roomName});
   furnitureObstacles.push({x:hx,z:hz,y:0,rx:.66,rz:.46});
   furnitureObstacles.push({x:hx+1.02,z:hz,y:0,rx:.36,rz:.36});
  }
@@ -102,7 +102,7 @@ function classroomRow(prefix,cx,z,count,width=7.1,depth=11.2){
  for(let i=0;i<count;i++){
   const x=left+i*width;
   room(x,z,width-.18,depth,prefix+' '+(i+1));
-  classroomDesk(x,z);
+  classroomDesk(x,z,prefix+' '+(i+1));
  }
 }
 classroomRow('West Classroom',-10,-75,5,3.85,11.2);
@@ -429,7 +429,7 @@ if(active)for(const e of enemies){if(!e.alive)continue;
     const choice=Math.random();
     e.state=choice<.38?'hide':choice<.83?'flee':'freeze';
     e.hideUntil=now+7000;e.hideCheckAt=now+10000;e.panicUntil=now+3500;
-    const allHideSpots=e.home.y===0?[...classroomHideSpots,...hallwayHideSpots]:[...lowerHideSpots];
+    const allHideSpots=e.home.y===0?(e.room.includes('Classroom')?classroomHideSpots.filter(s=>s.room===e.room):hallwayHideSpots):lowerHideSpots;
     const spot=allHideSpots.sort((a,b)=>Math.hypot(a.x-e.g.position.x,a.z-e.g.position.z)-Math.hypot(b.x-e.g.position.x,b.z-e.g.position.z))[0];
     if(spot&&Math.hypot(spot.x-e.g.position.x,spot.z-e.g.position.z)<7){e.hideX=spot.x;e.hideZ=spot.z;}else{e.hideX=e.g.position.x;e.hideZ=e.g.position.z;}
   }
