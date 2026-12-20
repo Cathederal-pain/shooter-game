@@ -276,6 +276,15 @@ registerNpcRoom('Gym Activity',42,-53,18,24,8);
 registerNpcRoom('Art Support',42,-28,18,20,4);
 registerNpcRoom('Band Room',42,-75,18,12,4);
 registerNpcRoom('Central Hall',0,-31,12,8,6);
+// Populate the mapped lower level too, using its actual floor height and room footprints.
+registerNpcRoom('Lower Commons',-29,-53,18,25,8,lowerY);
+registerNpcRoom('Lower Auditorium',-12,-53,10,24,6,lowerY);
+registerNpcRoom('Lower Kitchen',-29,-28,18,12,4,lowerY);
+registerNpcRoom('Lower West Rooms',-10,-75,13,10,5,lowerY);
+registerNpcRoom('Lower Center Rooms',10,-75,18,10,6,lowerY);
+registerNpcRoom('Lower East Rooms',29,-75,16,10,5,lowerY);
+registerNpcRoom('Lower Northeast Rooms',21,-57,21,13,6,lowerY);
+registerNpcRoom('Lower Southeast Rooms',21,-39,21,13,6,lowerY);
 for(const spawn of npcSpawnRegistry)enemy(spawn);
 // Interior geometry is built from the uploaded two-level floorplan.\n// Trunk pickup props.
 const pickupGroup=new THREE.Group();pickupGroup.position.set(0,0,18);scene.add(pickupGroup);box(0,1.3,0,2.3,.18,1.0,mats.dark,pickupGroup);box(-.6,1.55,0,.18,.25,.18,mats.trim,pickupGroup);
