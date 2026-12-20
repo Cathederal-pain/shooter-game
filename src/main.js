@@ -12,17 +12,51 @@ function label(text,x,y,z){const c=document.createElement('canvas');c.width=512;
 // Outdoor grounds and a marked, generously spaced parking lot.
 box(0,-.18,0,180,.3,180,mats.grass);box(0,-.02,10,76,.12,94,mats.asphalt);
 for(let x=-34;x<=34;x+=6){box(x,.045,10,.12,.025,80,mats.yellow);}
-// School footprint: three storeys, long central facade, two wings, readable window rhythm.
-box(0,14.2,-48,74,.5,31,mats.trim);box(0,0,-48,72,.35,30,mats.concrete);box(0,7,-63.35,72,14,.7,mats.brick);box(-35.65,7,-48,.7,14,30,mats.brick);box(35.65,7,-48,.7,14,30,mats.brick);box(-20,7,-33.35,32,14,.7,mats.brick);box(20,7,-33.35,32,14,.7,mats.brick);
-box(-27,7,-25,18,14,18,mats.brick);box(27,7,-25,18,14,18,mats.brick);
-for(let floor=0;floor<3;floor++){const y=3+floor*4.25;for(let x=-33;x<=33;x+=5.5){box(x,y,-32,.12,2.3,.16,mats.trim);box(x,y,-32,.12,2.1,.12,mats.trim);const win=box(x,y,-32,.12,2.1,.12,mats.glass);win.rotation.y=.03;}}
-for(let floor=0;floor<3;floor++){const y=3+floor*4.25;for(let x=-33;x<=33;x+=5.5)box(x,y,-63,.12,2.3,.16,mats.trim);}
-for(const x of [-3.8,3.8])box(x,3,-32.85,.25,6,.35,mats.trim);box(0,6,-32.85,8,.25,.35,mats.trim);label('MAIN ENTRANCE',0,8,-31.35);
-box(0,1.5,-27,12,.3,9,mats.concrete);for(let x of [-5,5])box(x,2,-30,.25,4,.25,mats.trim);
-// Front garden beds, walkway, lamps, trees.
-box(-20,.1,-18,13,.25,5,mats.wood);box(20,.1,-18,13,.25,5,mats.wood);
-for(let x of [-26,-20,-14,14,20,26]){cyl(x,2.2,-14,.22,4,mats.wood);const crown=new THREE.Mesh(new THREE.SphereGeometry(2.1,8,7),mats.grass);crown.position.set(x,5,-14);scene.add(crown);}
-for(let x of [-38,38]){cyl(x,3,2,.12,6,mats.dark);box(x,6,2,.8,.2,.8,mats.trim);}
+// Blueprint-based school layout: only the main-level and lower-level areas shown in the uploaded plan.
+const schoolFloor=mats.concrete;
+function roomFloor(x,z,w,d,y=0){box(x,y-.12,z,w,.22,d,schoolFloor);}
+function wall(x,z,w,d,h=3.2,y=1.6){box(x,y,z,w,h,d,mats.trim);}
+function room(x,z,w,d,name,y=0){
+ roomFloor(x,z,w,d,y);
+ wall(x-w/2,z,w,.22,3.2,y+1.6);wall(x+w/2,z,w,.22,3.2,y+1.6);
+ wall(x,z-d/2,w,.22,3.2,y+1.6);wall(x,z+d/2,w,.22,3.2,y+1.6);
+ if(name)label(name,x,y+2.35,z);
+}
+function corridor(x,z,w,d,y=0){roomFloor(x,z,w,d,y);}
+corridor(0,-48,15,62);
+room(-29,-53,20,28,'LIBRARY');
+room(-12,-53,12,27,'AUDITORIUM LOBBY');
+room(-17,-27,18,13,'STAGE / SUPPORT');
+room(-29,-28,20,14,'MUSIC / PRACTICE');
+room(-29,-75,20,12,'SCIENCE');
+room(-10,-75,15,12,'CLASSROOMS');
+room(10,-75,20,12,'CLASSROOMS');
+room(29,-75,18,12,'CLASSROOMS');
+room(21,-57,23,15,'CLASSROOMS');
+room(21,-39,23,15,'CLASSROOMS');
+room(21,-21,23,15,'CLASSROOMS');
+room(0,-17,18,12,'MAIN ENTRY');
+room(0,-31,18,12,'CENTRAL HALL');
+room(0,-65,18,12,'CLASSROOM HALL');
+room(42,-53,18,24,'GYM / ACTIVITY');
+room(42,-28,18,20,'ART / SUPPORT');
+room(42,-75,18,12,'BAND ROOM');
+const auditorium=new THREE.Group();scene.add(auditorium);
+for(let row=0;row<7;row++){const radius=4.2+row*1.35;for(let seat=0;seat<15;seat++){const a=-.92+seat*(1.84/14);const x=-13+Math.sin(a)*radius,z=-53-Math.cos(a)*radius;box(x,.55+row*.035,z,.72,.45,.42,mats.wood,auditorium);}}
+box(-13,.12,-44,17,.2,2,mats.dark);
+const lowerY=-5;
+corridor(0,-48,15,56,lowerY);
+room(-29,-53,20,28,'COMMONS',lowerY);
+room(-12,-53,12,27,'AUDITORIUM',lowerY);
+room(-29,-28,20,14,'KITCHEN / SUPPORT',lowerY);
+room(-10,-75,15,12,'LOWER ROOMS',lowerY);
+room(10,-75,20,12,'LOWER ROOMS',lowerY);
+room(29,-75,18,12,'LOWER ROOMS',lowerY);
+room(21,-57,23,15,'LOWER ROOMS',lowerY);
+room(21,-39,23,15,'LOWER ROOMS',lowerY);
+for(const z of [-35,-62]){const stair=new THREE.Group();scene.add(stair);for(let i=0;i<9;i++)box(0,lowerY+.3+i*.38,z+i*.55,3.4,.22,.62,mats.trim,stair);}
+box(0,.02,-9,16,.12,8,mats.concrete);
+label('MAIN ENTRANCE',0,2.5,-11.2);
 // Parking vehicles, each with separated body, cabin, wheels, glass and lights.
 function car(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const bodyMat=new THREE.MeshStandardMaterial({color});box(0,.8,0,4.2,1.15,7,bodyMat,g);box(0,1.65,-.25,3.45,.95,3.65,mats.glass,g);for(const wx of [-1.65,1.65])for(const wz of [-2.25,2.25]){const w=cyl(wx,.55,wz,.62,.35,mats.dark,g);w.rotation.z=Math.PI/2;}for(const wx of [-1.45,1.45])box(wx,1.05,3.53,.55,.28,.08,mats.trim,g);const trunk=box(0,1.45,3.58,3.3,.12,.18,mats.dark,g);return {g,trunk}}
 const vehicleObstacles=[];
@@ -32,11 +66,7 @@ const player={x:0,z:18,yaw:0,pitch:0,speed:0};camera.position.set(0,1.7,18);
 let active=false,intro=false,weaponIndex=2,score=0,ammo=[300,300,300],lastShot=0,carExit=false,exitStarted=0,trunkOpen=false;const weapons=['SHOTGUN','CARBINE','PISTOL'];
 const enemies=[];function alien(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(0,1.05,0,.42,1.25,mats.alien,g);const head=new THREE.Mesh(new THREE.SphereGeometry(.43,10,8),mats.alien);head.position.y=1.9;g.add(head);for(let ex of [-.17,.17]){const e=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),mats.eye);e.position.set(ex,1.98,-.36);g.add(e)}for(let sx of [-.48,.48])box(sx,1.05,0,.18,.9,.2,mats.alien,g);enemies.push({g,alive:true,home:new THREE.Vector3(x,0,z),phase:Math.random()*6,state:'wander',hideUntil:0});}
 for(let i=0;i<16;i++)alien(-25+(i%4)*16,-42-Math.floor(i/4)*7);
-// Simple interior rooms and corridor visible through entrance; modular room bays spaced to avoid overlaps.
-const inside=mats.concrete;box(0,.0,-48,68,.18,29,inside);box(0,14.3,-48,68,.25,29,mats.trim);
-for(let floor=0;floor<3;floor++){const y=floor*4.25;for(let side of [-1,1]){const x=side*14;for(let bay=0;bay<5;bay++){const z=-59+bay*5.5;box(x,y+1.65,z,10,.18,.18,mats.trim);box(x,y+1.65,z+2.65,.18,3.3,5.3,mats.trim);box(side*9,y+1.5,z+1.3,.14,2.8,1.3,mats.wood);for(let r=0;r<2;r++)for(let c=0;c<2;c++){const dx=side*(11+c*2.4),dz=z+1.3+r*1.8;box(dx,y+.8,dz,1.25,.12,.7,mats.wood);for(let wx of [-.5,.5])box(dx+wx,y+.4,dz,.06,.7,.06,mats.dark);}}}}
-for(let floor=0;floor<3;floor++){const y=floor*4.25;for(let x=-30;x<=30;x+=6)box(x,y+3.5,-48,.9,.08,1.5,mats.trim);}
-// Trunk pickup props.
+// Interior geometry is built from the uploaded two-level floorplan.\n// Trunk pickup props.
 const pickupGroup=new THREE.Group();pickupGroup.position.set(0,0,18);scene.add(pickupGroup);box(0,1.3,0,2.3,.18,1.0,mats.dark,pickupGroup);box(-.6,1.55,0,.18,.25,.18,mats.trim,pickupGroup);
 const menu=document.querySelector('#main-menu'),hud=document.querySelector('#hud');const scoreEl=document.querySelector('#score'),ammoEl=document.querySelector('#ammo'),weaponEl=document.querySelector('#weapon');
 const msg=document.createElement('div');msg.id='message';document.body.appendChild(msg);function announce(t){msg.textContent=t;msg.classList.add('show');setTimeout(()=>msg.classList.remove('show'),2200)}
