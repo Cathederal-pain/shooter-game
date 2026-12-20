@@ -297,21 +297,24 @@ document.querySelector('#new-game').onclick=start;document.querySelector('#conti
 const pauseButton=document.querySelector('#pause-game');
 pauseButton.onclick=()=>{if(!active)return;active=false;setAiming(false);hud.hidden=true;menu.hidden=false;announce('GAME PAUSED');};
 const settingsPanel=document.querySelector('#settings-panel');
-const volumeControl=document.querySelector('#volume-control'),sizeControl=document.querySelector('#size-control'),opacityControl=document.querySelector('#opacity-control'),moveControl=document.querySelector('#move-controls');
+const volumeControl=document.querySelector('#volume-control'),sizeControl=document.querySelector('#size-control'),opacityControl=document.querySelector('#opacity-control'),moveControl=document.querySelector('#move-controls'),hitColorControl=document.querySelector('#hit-color'),hitMarker=document.querySelector('#hit-marker');
+let hitMarkerTimer=0;
+function showHitMarker(){hitMarker.classList.add('show');clearTimeout(hitMarkerTimer);hitMarkerTimer=setTimeout(()=>hitMarker.classList.remove('show'),180);}
 let controlMoveMode=false;
 function applyControlSettings(){
  masterVolume=Number(volumeControl.value)/100;
  document.documentElement.style.setProperty('--control-scale',String(Number(sizeControl.value)/100));
  document.documentElement.style.setProperty('--control-alpha',String(Number(opacityControl.value)/100));
+ document.documentElement.style.setProperty('--hit-color',hitColorControl.value);
  document.querySelectorAll('#controls button,#joystick').forEach(el=>{el.style.touchAction=controlMoveMode?'none':'none';el.draggable=controlMoveMode;el.style.outline=controlMoveMode?'2px dashed #c9a7ff':'';});
 }
 function saveControlSettings(){
- const data={volume:volumeControl.value,size:sizeControl.value,opacity:opacityControl.value,positions:{}};
+ const data={volume:volumeControl.value,size:sizeControl.value,opacity:opacityControl.value,hitColor:hitColorControl.value,positions:{}};
  document.querySelectorAll('#controls button,#joystick').forEach(el=>{const r=el.getBoundingClientRect();data.positions[el.id]={left:r.left/innerWidth,top:r.top/innerHeight};});
  try{localStorage.setItem('shooter-controls-v1',JSON.stringify(data));}catch(e){}
 }
 function loadControlSettings(){
- try{const d=JSON.parse(localStorage.getItem('shooter-controls-v1')||'null');if(!d)return;volumeControl.value=d.volume??22;sizeControl.value=d.size??100;opacityControl.value=d.opacity??75;for(const [id,p] of Object.entries(d.positions||{})){const el=document.getElementById(id);if(el){el.style.left=(p.left*100)+'%';el.style.top=(p.top*100)+'%';el.style.right='auto';el.style.bottom='auto';}}}catch(e){}
+ try{const d=JSON.parse(localStorage.getItem('shooter-controls-v1')||'null');if(!d)return;volumeControl.value=d.volume??22;sizeControl.value=d.size??100;opacityControl.value=d.opacity??75;hitColorControl.value=d.hitColor??'#174b2b';for(const [id,p] of Object.entries(d.positions||{})){const el=document.getElementById(id);if(el){el.style.left=(p.left*100)+'%';el.style.top=(p.top*100)+'%';el.style.right='auto';el.style.bottom='auto';}}}catch(e){}
  applyControlSettings();
 }
 document.querySelector('#settings').onclick=()=>{settingsPanel.hidden=false;loadControlSettings();};
@@ -328,7 +331,7 @@ for(const el of document.querySelectorAll('#controls button,#joystick')){
 }
 loadControlSettings();
 function setWeapon(i){weaponIndex=(i+3)%3;weaponEl.textContent=weapons[weaponIndex];ammoEl.textContent='AMMO: '+ammo[weaponIndex];weaponModels.forEach((g,n)=>g.visible=n===weaponIndex);}
-function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][weaponIndex]))return;lastShot=performance.now();sound('shot');if(ammo[weaponIndex]<=0){announce('OUT OF AMMO');return}ammo[weaponIndex]--;weaponRecoil=1;ammoEl.textContent='AMMO: '+ammo[weaponIndex];muzzleFlash.visible=true;setTimeout(()=>{muzzleFlash.visible=false},65);const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const targets=[...enemies.filter(e=>e.alive).map(e=>e.g),...doors.filter(d=>!d.destroyed&&!d.open).map(d=>d.group)];const hits=ray.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;let enemy=enemies.find(e=>{let n=obj;while(n){if(n===e.g)return true;n=n.parent;}return false;});if(enemy&&enemy.alive){enemy.alive=false;scene.remove(enemy.g);sound('scream');sound('hit');score++;scoreEl.textContent='SCORE: '+score;}else{const door=doors.find(d=>{let n=obj;while(n){if(n===d.group)return true;n=n.parent;}return false;});if(door&&door.locked){door.health--;announce(door.health>0?'Locked door damaged. Keep shooting!':'Door shot down!');if(door.health<=0){door.destroyed=true;scene.remove(door.group);}}}}}
+function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][weaponIndex]))return;lastShot=performance.now();sound('shot');if(ammo[weaponIndex]<=0){announce('OUT OF AMMO');return}ammo[weaponIndex]--;weaponRecoil=1;ammoEl.textContent='AMMO: '+ammo[weaponIndex];muzzleFlash.visible=true;setTimeout(()=>{muzzleFlash.visible=false},65);const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const targets=[...enemies.filter(e=>e.alive).map(e=>e.g),...doors.filter(d=>!d.destroyed&&!d.open).map(d=>d.group)];const hits=ray.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;let enemy=enemies.find(e=>{let n=obj;while(n){if(n===e.g)return true;n=n.parent;}return false;});if(enemy&&enemy.alive){enemy.alive=false;scene.remove(enemy.g);showHitMarker();sound('scream');sound('hit');score++;scoreEl.textContent='SCORE: '+score;}else{const door=doors.find(d=>{let n=obj;while(n){if(n===d.group)return true;n=n.parent;}return false;});if(door&&door.locked){door.health--;announce(door.health>0?'Locked door damaged. Keep shooting!':'Door shot down!');if(door.health<=0){door.destroyed=true;scene.remove(door.group);}}}}}
 const aimButton=document.querySelector('#aim');
 function setAiming(on){aiming=!!on&&active&&intro;aimButton.classList.toggle('pressed',aiming);aimButton.setAttribute('aria-pressed',String(aiming));aimButton.textContent=aiming?'AIM ON':'AIM';document.querySelector('#hud').classList.toggle('aiming',aiming);}
 aimButton.addEventListener('click',()=>setAiming(!aiming));
