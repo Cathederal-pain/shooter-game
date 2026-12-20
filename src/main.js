@@ -251,7 +251,7 @@ function enemy(spawn){
   box(0,-.55,-.035,.29,.16,.42,shoeMat,pivot);
   legs.push(pivot);
  }
- enemies.push({g,arms,legs,alive:true,spawnId:spawn.id,room:spawn.room,home:new THREE.Vector3(spawn.x,spawn.y,spawn.z),phase:index*.73,state:'wander',hideUntil:0,hideX:spawn.x,hideZ:spawn.z,panicUntil:0});
+ enemies.push({g,arms,legs,alive:true,spawnId:spawn.id,room:spawn.room,home:new THREE.Vector3(spawn.x,spawn.y,spawn.z),phase:index*.73,state:'wander',hideUntil:0,hideX:spawn.x,hideZ:spawn.z,hideCheckAt:0,panicUntil:0});
 }
 // Ten fixed enemy spawns in each of the 18 individual classrooms represented by the repeated room blocks.
 for(let i=0;i<5;i++){
@@ -362,7 +362,7 @@ function interact(){
   return;
  }
  // Lockers can still be opened and searched with USE.
- const nearbyLocker=lockers.find(l=>Math.hypot(camera.position.x-l.x,camera.position.z-l.z)<2.8);
+ const nearbyLocker=lockers.find(l=>Math.abs(l.y-currentFloor*lowerY)<.2&&Math.hypot(camera.position.x-l.x,camera.position.z-l.z)<2.8);
  if(nearbyLocker){
   if(!nearbyLocker.open){
    nearbyLocker.open=true;
@@ -414,7 +414,7 @@ if(active)for(const e of enemies){if(!e.alive)continue;
   if(dist<11&&e.state==='wander'){
     const choice=Math.random();
     e.state=choice<.38?'hide':choice<.83?'flee':'freeze';
-    e.hideUntil=now+7000;e.panicUntil=now+3500;
+    e.hideUntil=now+7000;e.hideCheckAt=now+10000;e.panicUntil=now+3500;
     const allHideSpots=e.home.y===0?[...classroomHideSpots,...hallwayHideSpots]:classroomHideSpots.filter(s=>Math.abs(s.y-e.home.y)<.1);
     const spot=allHideSpots.sort((a,b)=>Math.hypot(a.x-e.g.position.x,a.z-e.g.position.z)-Math.hypot(b.x-e.g.position.x,b.z-e.g.position.z))[0];
     if(spot&&Math.hypot(spot.x-e.g.position.x,spot.z-e.g.position.z)<7){e.hideX=spot.x;e.hideZ=spot.z;}else{e.hideX=e.g.position.x;e.hideZ=e.g.position.z;}
@@ -422,7 +422,7 @@ if(active)for(const e of enemies){if(!e.alive)continue;
   if(e.state==='hide'){
     // Crouch beneath a nearby classroom desk and remember that exact hiding place.
     e.g.scale.y=.34;e.g.position.x=e.hideX;e.g.position.z=e.hideZ;e.g.position.y=e.home.y;
-    if(dist>22&&Math.random()<.1){e.state='wander';e.g.scale.y=1;}
+    if(dist>22&&now>=e.hideCheckAt){e.hideCheckAt=now+10000;if(Math.random()<.1){e.state='wander';e.g.scale.y=1;}}
     continue;
   }
   if(e.state==='freeze'){
