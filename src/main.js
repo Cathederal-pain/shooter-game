@@ -269,6 +269,92 @@ for(let row=0;row<5;row++)for(let col=0;col<9;col++){const x=-30+col*7.5,z=30+ro
 // Keep the player's car solid after exiting, so they must walk around to its trunk.
 vehicleObstacles.push({x:0,z:30,rx:2.25,rz:3.65});
 const player={x:0,z:18,yaw:0,pitch:0,speed:0};camera.position.set(0,1.7,18);
+// Opening cinematic set: a small bedroom with a bed, nightstand, alarm clock,
+// wardrobe, mirror and school clothes. It is shown before the school sequence.
+const bedroomGroup=new THREE.Group();scene.add(bedroomGroup);
+const bedroomFloor=new THREE.MeshLambertMaterial({color:'#8c806e'});
+const bedroomWall=new THREE.MeshLambertMaterial({color:'#b7aaa0'});
+const bedding=new THREE.MeshLambertMaterial({color:'#53647c'});
+const woodRoom=new THREE.MeshLambertMaterial({color:'#654b38'});
+box(-76,-.08,28,15,.18,14,bedroomFloor,bedroomGroup);
+box(-76,1.7,21,.18,3.4,14,bedroomWall,bedroomGroup);
+box(-83.4,1.7,28, .18,3.4,14,bedroomWall,bedroomGroup);
+box(-76,1.7,35,15,3.4,.18,bedroomWall,bedroomGroup);
+box(-76,3.42,28,15,.16,14,bedroomWall,bedroomGroup);
+box(-78, .42,27,4.5,.65,7,woodRoom,bedroomGroup);
+box(-78,.82,27,4.35,.18,6.8,bedding,bedroomGroup);
+box(-78,1.02,24.5,4.2,.28,1.6,new THREE.MeshLambertMaterial({color:'#d6d0c7'}),bedroomGroup);
+box(-73.7,.65,24.4,1.5,1.3,1.5,woodRoom,bedroomGroup);
+box(-73.7,1.35,24.4,1.55,.12,1.55,bedroomWall,bedroomGroup);
+box(-73.7,1.58,24.4,.5,.32,.42,mats.dark,bedroomGroup);
+box(-70.2,1.45,27,2.2,2.9,1.2,woodRoom,bedroomGroup);
+box(-70.2,1.48,23.2,2.5,2.9,.12,bedroomWall,bedroomGroup);
+box(-76,1.65,21.12,3.5,2.3,.08,new THREE.MeshLambertMaterial({color:'#6e8c9a'}),bedroomGroup);
+const bedroomCar=new THREE.Group();bedroomCar.position.set(-76,0,44);scene.add(bedroomCar);
+const homeCarMat=new THREE.MeshLambertMaterial({color:'#354b5c'});
+box(0,.82,0,4.2,1.15,7,homeCarMat,bedroomCar);
+box(0,1.62,-.25,3.4,.9,3.6,mats.glass,bedroomCar);
+const packedBag=new THREE.Group();packedBag.position.set(0,1.52,2.35);bedroomCar.add(packedBag);
+box(0,0,0,1.25,.8,1.05,woodRoom,packedBag);
+box(0,.42,0,1.28,.08,1.08,mats.trim,packedBag);
+const cinematicOverlay=document.createElement('div');
+cinematicOverlay.id='opening-cinematic';
+cinematicOverlay.innerHTML='<div class="cinema-caption"></div><div class="mom-message"><div class="mom-name">Mom</div><div class="mom-text">i love you</div></div>';
+cinematicOverlay.style.cssText='position:fixed;inset:0;z-index:80;pointer-events:none;display:none;color:white;font-family:Arial,sans-serif';
+cinematicOverlay.innerHTML+='<style>#opening-cinematic .cinema-caption{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-size:clamp(18px,3vw,30px);text-shadow:0 2px 5px #000;background:#0008;padding:12px}#opening-cinematic .mom-message{display:none;position:absolute;right:7%;top:12%;width:min(310px,76vw);background:#e8eee9;color:#17221b;border-radius:18px;padding:16px 18px;box-shadow:0 5px 24px #0009;font-size:18px}#opening-cinematic .mom-name{font-weight:bold;font-size:14px;color:#496454;margin-bottom:8px}#opening-cinematic .mom-text{font-size:20px}</style>';
+document.body.appendChild(cinematicOverlay);
+const cinemaCaption=cinematicOverlay.querySelector('.cinema-caption');
+const momMessage=cinematicOverlay.querySelector('.mom-message');
+let cinematic=false,cinemaStarted=0;
+function beginCinematic(now){
+ cinematic=true;cinemaStarted=now;cinematicOverlay.style.display='block';momMessage.style.display='none';
+ bedroomGroup.visible=true;bedroomCar.visible=true;packedBag.visible=true;
+ camera.position.set(-78,.72,29);player.yaw=0;player.pitch=.08;
+}
+function updateCinematic(now){
+ const t=(now-cinemaStarted)/1000;
+ const setCaption=(v)=>{if(cinemaCaption.textContent!==v)cinemaCaption.textContent=v;};
+ if(t<3.2){
+  setCaption('A new school day...');
+  camera.position.set(-78,.72+Math.min(1,t/2.1)*.78,29-Math.min(1,t/2.1)*.6);
+  player.yaw=Math.sin(t*.7)*.06;player.pitch=.08-Math.min(1,t/2.1)*.12;
+ }else if(t<6.5){
+  setCaption('Getting out of bed and getting ready.');
+  camera.position.set(-78+Math.min(1,(t-3.2)/3.3)*3.4,1.62,28.4);
+  player.yaw=-.18;player.pitch=0;
+ }else if(t<9.8){
+  setCaption('Getting dressed and grabbing the school bag.');
+  camera.position.set(-74.6,1.62,28.4);player.yaw=.22;player.pitch=-.04;
+ }else if(t<13.8){
+  setCaption('Packing the car for school.');
+  const p=Math.min(1,(t-9.8)/4);
+  camera.position.set(-76+Math.sin(p*Math.PI)*1.2,1.62,39.5+p*2.1);
+  player.yaw=Math.PI;player.pitch=0;
+  packedBag.position.y=1.52+p*.22;
+ }else if(t<19.8){
+  setCaption('Driving to school...');
+  const p=(t-13.8)/6;
+  bedroomGroup.visible=false;bedroomCar.visible=false;
+  camera.position.set(-76*(1-p),1.48+Math.sin(t*8)*.018,41-30*p);
+  player.yaw=Math.sin(p*Math.PI)*.035;player.pitch=-.025;
+  if(!driveDash){driveDash=new THREE.Group();camera.add(driveDash);
+   box(0,-.48,-.72,2.5,.32,.7,homeCarMat,driveDash);
+   box(0,-.27,-.45,1.1,.08,.12,mats.dark,driveDash);
+  }
+ }else if(t<23.2){
+  setCaption('A message from Mom');
+  momMessage.style.display='block';
+  if(driveDash){camera.remove(driveDash);driveDash=null;}
+  camera.position.set(0,1.48,11);player.yaw=0;player.pitch=0;
+ }else{
+  cinematic=false;cinematicOverlay.style.display='none';momMessage.style.display='none';
+  camera.position.set(0,1.35,30);player.yaw=0;player.pitch=0;
+  carExit=false;exitStarted=now;bedroomGroup.visible=false;bedroomCar.visible=false;
+  announce('You arrive at school. Get out and collect your equipment from the trunk.');
+ }
+}
+let driveDash=null;
+
 let active=false,hasStarted=false,intro=false,aiming=false,weaponIndex=2,score=0,ammo=[300,300,300],lastShot=0,carExit=false,exitStarted=0,trunkOpen=false,weaponRecoil=0;const weapons=['SHOTGUN','CARBINE','PISTOL'];
 // Chunky first-person weapon models attached to the camera, with separate silhouettes per weapon.
 const weaponRig=new THREE.Group();camera.add(weaponRig);weaponRig.position.set(.42,-.38,-.82);
@@ -445,7 +531,7 @@ function sound(type){
   }
  }catch(e){}
 }
-function start(){hasStarted=true;setAiming(false);menu.hidden=true;hud.hidden=false;active=true;intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;hideReservations.clear();score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';setWeapon(2);playerCar.trunk.rotation.x=0;pickupGroup.visible=true;for(const d of doors){d.open=false;d.destroyed=false;d.health=3;d.group.rotation.set(0,0,0);if(!d.group.parent)scene.add(d.group);}for(const l of lockers){l.open=false;l.searched=false;l.door.rotation.set(0,0,0);}for(const e of enemies){e.alive=true;e.state='wander';e.hideSpot=null;e.hideUntil=0;e.hideCheckAt=0;e.hideX=e.home.x;e.hideZ=e.home.z;e.panicUntil=0;e.g.visible=true;e.g.position.copy(e.home);e.g.scale.set(1,1,1);e.g.rotation.set(0,0,0);scene.add(e.g);}currentFloor=0;camera.position.set(0,1.35,30);player.yaw=0;player.pitch=0;announce('You park beside the school. Getting out of the car...');}
+function start(){hasStarted=true;setAiming(false);menu.hidden=true;hud.hidden=true;active=true;intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;hideReservations.clear();score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';setWeapon(2);playerCar.trunk.rotation.x=0;pickupGroup.visible=true;for(const d of doors){d.open=false;d.destroyed=false;d.health=3;d.group.rotation.set(0,0,0);if(!d.group.parent)scene.add(d.group);}for(const l of lockers){l.open=false;l.searched=false;l.door.rotation.set(0,0,0);}for(const e of enemies){e.alive=true;e.state='wander';e.hideSpot=null;e.hideUntil=0;e.hideCheckAt=0;e.hideX=e.home.x;e.hideZ=e.home.z;e.panicUntil=0;e.g.visible=true;e.g.position.copy(e.home);e.g.scale.set(1,1,1);e.g.rotation.set(0,0,0);scene.add(e.g);}currentFloor=0;camera.position.set(-78,.72,29);player.yaw=0;player.pitch=0;beginCinematic(performance.now());}
 document.querySelector('#new-game').onclick=()=>{unlockAudio();start();};document.querySelector('#continue-game').onclick=()=>{if(!hasStarted){start();return;}active=true;menu.hidden=true;hud.hidden=false;};
 const pauseButton=document.querySelector('#pause-game');
 pauseButton.onclick=()=>{if(!active)return;active=false;setAiming(false);hud.hidden=true;menu.hidden=false;announce('GAME PAUSED');};
@@ -674,8 +760,8 @@ function blocked(x,z,floorY=currentFloor*lowerY,hideType=''){
   if(z < -82 && z > -16 && (x < -40 || x > 52)) return true;
   return false;
 }
-let last=performance.now(),nextFootstep=0;function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.04);last=now;if(active){camera.rotation.order='YXZ';camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?54:82,Math.min(1,dt*10));camera.updateProjectionMatrix();weaponRecoil=THREE.MathUtils.lerp(weaponRecoil,0,Math.min(1,dt*13));weaponRig.position.set(.42,aiming?-.48:-.38+weaponRecoil*.035,aiming?-.92:-.82+weaponRecoil*.16);weaponRig.rotation.x=-weaponRecoil*.12;camera.rotation.set(player.pitch,player.yaw,0);if(!carExit){const t=THREE.MathUtils.clamp((now-exitStarted)/2200,0,1);camera.position.set(2.5*t,1.7,30+Math.sin(t*Math.PI)*.25);if(t>=1){carExit=true;announce('Go to the trunk. Tap USE to open it, then USE again to collect your weapons.');}}else{const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveZ;const str=(keys.has('d')?1:0)-(keys.has('a')?1:0)+moveX;const speed=aiming?5.2:7;if(intro&&(Math.abs(f)+Math.abs(str)>.18)&&now>nextFootstep){sound('step');nextFootstep=now+390;}const nx=camera.position.x+(Math.sin(player.yaw)*f+Math.cos(player.yaw)*str)*speed*dt;const nz=camera.position.z+(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*str)*speed*dt;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz;if(!intro)pickupGroup.rotation.y=Math.sin(now*.001)*.025;}}
-if(active)for(const e of enemies){if(!e.alive)continue;
+let last=performance.now(),nextFootstep=0;function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.04);last=now;if(active){camera.rotation.order='YXZ';if(cinematic){camera.fov=82;camera.updateProjectionMatrix();updateCinematic(now);camera.rotation.set(player.pitch,player.yaw,0);}else{hud.hidden=false;camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?54:82,Math.min(1,dt*10));camera.updateProjectionMatrix();weaponRecoil=THREE.MathUtils.lerp(weaponRecoil,0,Math.min(1,dt*13));weaponRig.position.set(.42,aiming?-.48:-.38+weaponRecoil*.035,aiming?-.92:-.82+weaponRecoil*.16);weaponRig.rotation.x=-weaponRecoil*.12;camera.rotation.set(player.pitch,player.yaw,0);if(!carExit){const t=THREE.MathUtils.clamp((now-exitStarted)/2200,0,1);camera.position.set(2.5*t,1.7,30+Math.sin(t*Math.PI)*.25);if(t>=1){carExit=true;announce('Go to the trunk. Tap USE to open it, then USE again to collect your weapons.');}}else{const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveZ;const str=(keys.has('d')?1:0)-(keys.has('a')?1:0)+moveX;const speed=aiming?5.2:7;if(intro&&(Math.abs(f)+Math.abs(str)>.18)&&now>nextFootstep){sound('step');nextFootstep=now+390;}const nx=camera.position.x+(Math.sin(player.yaw)*f+Math.cos(player.yaw)*str)*speed*dt;const nz=camera.position.z+(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*str)*speed*dt;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz;if(!intro)pickupGroup.rotation.y=Math.sin(now*.001)*.025;}}}
+if(active&&!cinematic)for(const e of enemies){if(!e.alive)continue;
   const dx=e.g.position.x-camera.position.x,dz=e.g.position.z-camera.position.z,dist=Math.hypot(dx,dz);
   // Never manually hide living enemies by distance. The old 68-unit cutoff made them
   // pop out and reappear as the player moved around the school. Let the camera's
