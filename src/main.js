@@ -130,6 +130,11 @@ room(10,-75,20,12,'LOWER ROOMS',lowerY);
 room(29,-75,18,12,'LOWER ROOMS',lowerY);
 room(21,-57,23,15,'LOWER ROOMS',lowerY);
 room(21,-39,23,15,'LOWER ROOMS',lowerY);
+// Lower-level wall-corner hiding points keep enemies from crouching in the open.
+const lowerHideSpots=[];
+for(const [cx,cz,w,d] of [[-29,-53,20,28],[-12,-53,12,27],[-29,-28,20,14],[-10,-75,15,12],[10,-75,20,12],[29,-75,18,12],[21,-57,23,15],[21,-39,23,15]]){
+ for(const sx of [-1,1])for(const sz of [-1,1])lowerHideSpots.push({x:cx+sx*(w/2-1.45),z:cz+sz*(d/2-1.45),y:lowerY,kind:'corner'});
+}
 for(const z of [-35,-62]){const stair=new THREE.Group();scene.add(stair);for(let i=0;i<9;i++)box(0,lowerY+.3+i*.38,z+i*.55,3.4,.22,.62,mats.trim,stair);}
 box(0,.02,-9,16,.12,8,mats.concrete);
 label('MAIN ENTRANCE',0,2.5,-11.2);
@@ -415,7 +420,7 @@ if(active)for(const e of enemies){if(!e.alive)continue;
     const choice=Math.random();
     e.state=choice<.38?'hide':choice<.83?'flee':'freeze';
     e.hideUntil=now+7000;e.hideCheckAt=now+10000;e.panicUntil=now+3500;
-    const allHideSpots=e.home.y===0?[...classroomHideSpots,...hallwayHideSpots]:classroomHideSpots.filter(s=>Math.abs(s.y-e.home.y)<.1);
+    const allHideSpots=e.home.y===0?[...classroomHideSpots,...hallwayHideSpots]:[...lowerHideSpots];
     const spot=allHideSpots.sort((a,b)=>Math.hypot(a.x-e.g.position.x,a.z-e.g.position.z)-Math.hypot(b.x-e.g.position.x,b.z-e.g.position.z))[0];
     if(spot&&Math.hypot(spot.x-e.g.position.x,spot.z-e.g.position.z)<7){e.hideX=spot.x;e.hideZ=spot.z;}else{e.hideX=e.g.position.x;e.hideZ=e.g.position.z;}
   }
