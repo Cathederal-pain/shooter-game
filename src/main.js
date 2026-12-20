@@ -247,7 +247,7 @@ function sound(type){
  }catch(e){}
 }
 function start(){setAiming(false);menu.hidden=true;hud.hidden=false;active=true;intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';setWeapon(2);playerCar.trunk.rotation.x=0;pickupGroup.visible=true;for(const e of enemies){e.alive=true;e.state='wander';e.hideUntil=0;e.panicUntil=0;e.g.position.copy(e.home);e.g.scale.set(1,1,1);scene.add(e.g);}currentFloor=0;camera.position.set(0,1.35,30);player.yaw=0;player.pitch=0;announce('You park beside the school. Getting out of the car...');}
-document.querySelector('#new-game').onclick=start;document.querySelector('#continue-game').onclick=()=>{if(active){menu.hidden=true;hud.hidden=false}};const settingsPanel=document.querySelector('#settings-panel');
+document.querySelector('#new-game').onclick=start;document.querySelector('#continue-game').onclick=()=>{active=true;menu.hidden=true;hud.hidden=false;};const settingsPanel=document.querySelector('#settings-panel');
 const volumeControl=document.querySelector('#volume-control'),sizeControl=document.querySelector('#size-control'),opacityControl=document.querySelector('#opacity-control'),moveControl=document.querySelector('#move-controls');
 let controlMoveMode=false;
 function applyControlSettings(){
