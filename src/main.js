@@ -172,6 +172,10 @@ room(0,-65,18,12,'CLASSROOM HALL');
 room(42,-53,18,24,'GYM / ACTIVITY');
 room(42,-28,18,20,'ART / SUPPORT');
 room(42,-75,18,12,'BAND ROOM');
+// Cross-hall connectors run east-west at the classroom door lines.
+// They meet the north-south main spine, linking the classroom wings instead
+// of leaving the outer classroom rows isolated.
+for(const z of [-67.4,-47.9,-29.9])corridor(5.5,z,91,4);
 const auditorium=new THREE.Group();scene.add(auditorium);
 for(let row=0;row<7;row++){const radius=4.2+row*1.35;for(let seat=0;seat<15;seat++){const a=-.92+seat*(1.84/14);const x=-13+Math.sin(a)*radius,z=-53-Math.cos(a)*radius;box(x,.55+row*.035,z,.72,.45,.42,mats.wood,auditorium);}}
 box(-13,.12,-44,17,.2,2,mats.dark);
@@ -185,6 +189,8 @@ room(10,-75,20,12,'LOWER ROOMS',lowerY);
 room(29,-75,18,12,'LOWER ROOMS',lowerY);
 room(21,-57,23,15,'LOWER ROOMS',lowerY);
 room(21,-39,23,15,'LOWER ROOMS',lowerY);
+// Matching lower-level cross halls connect every lower room wing to its spine.
+for(const z of [-67.4,-47.9,-29.9])corridor(5.5,z,91,4,lowerY);
 // Lower-level wall-corner hiding points keep enemies from crouching in the open.
 const lowerHideSpots=[];
 for(const [cx,cz,w,d] of [[-29,-53,20,28],[-12,-53,12,27],[-29,-28,20,14],[-10,-75,15,12],[10,-75,20,12],[29,-75,18,12],[21,-57,23,15],[21,-39,23,15]]){
