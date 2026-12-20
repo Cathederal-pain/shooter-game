@@ -254,7 +254,34 @@ function closeSchoolLevel(levelY){
 closeSchoolLevel(0);
 closeSchoolLevel(lowerY);
 // Parking vehicles, each with separated body, cabin, wheels, glass and lights.
-function car(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const bodyMat=new THREE.MeshStandardMaterial({color});box(0,.8,0,4.2,1.15,7,bodyMat,g);box(0,1.65,-.25,3.45,.95,3.65,mats.glass,g);for(const wx of [-1.65,1.65])for(const wz of [-2.25,2.25]){const w=cyl(wx,.55,wz,.62,.35,mats.dark,g);w.rotation.z=Math.PI/2;}for(const wx of [-1.45,1.45])box(wx,1.05,3.53,.55,.28,.08,mats.trim,g);
+function car(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const bodyMat=new THREE.MeshStandardMaterial({color}),interior=new THREE.MeshStandardMaterial({color:'#292d32'}),seatMat=new THREE.MeshStandardMaterial({color:'#474b50'}),dashMat=new THREE.MeshStandardMaterial({color:'#171b20'});box(0,.8,0,4.2,1.15,7,bodyMat,g);box(0,1.65,-.25,3.45,.95,3.65,mats.glass,g);for(const wx of [-1.65,1.65])for(const wz of [-2.25,2.25]){const w=cyl(wx,.55,wz,.62,.35,mats.dark,g);w.rotation.z=Math.PI/2;}for(const wx of [-1.45,1.45])box(wx,1.05,3.53,.55,.28,.08,mats.trim,g);
+ // Detailed visible cabin: floor, dashboard, center console, seats, steering wheel and trim.
+ box(0,1.18,-.2,3.55,.12,3.5,interior,g);
+ box(0,1.72,-1.82,3.45,.58,.42,dashMat,g);
+ box(0,1.42,-1.53,.62,.42,.72,interior,g);
+ box(0,1.67,-1.54,.46,.12,.42,mats.trim,g);
+ box(-.9,1.94,-1.85,.72,.12,.3,mats.dark,g);
+ box(.9,1.94,-1.85,.72,.12,.3,mats.dark,g);
+ for(const sx of [-.88,.88]){box(sx,1.48,.05,.88,.22,1.02,seatMat,g);box(sx,2.02,.48,.88,1.05,.28,seatMat,g);box(sx,1.52,.48,.72,.08,.08,mats.trim,g);}
+ // Steering column and wheel on the driver's side.
+ const steering=new THREE.Group();steering.position.set(-.9,1.82,-1.35);g.add(steering);
+ const sw=cyl(0,0,0,.38,.075,mats.dark,steering);sw.rotation.x=Math.PI/2;
+ box(0,0,0,.07,.07,.72,mats.trim,steering);
+ box(0,0,0,.72,.07,.07,mats.trim,steering);
+ // Gear selector and handbrake.
+ box(.18,1.55,-.55,.16,.38,.2,interior,g);box(.58,1.48,-.45,.12,.3,.12,mats.trim,g);
+ // Hinged front passenger door, modeled as a real panel with window and handle.
+ const passengerDoor=new THREE.Group();passengerDoor.position.set(1.82,1.12,-1.12);g.add(passengerDoor);
+ box(.13,0,.05,.22,.92,1.65,bodyMat,passengerDoor);
+ box(.13,.66,.05,.12,.56,1.5,mats.glass,passengerDoor);
+ box(.27,.03,-.48,.08,.08,.28,mats.trim,passengerDoor);
+ box(.25,-.27,.05,.08,.12,.62,interior,passengerDoor);
+ // Driver door also opens, so both front doors have visible hinges.
+ const driverDoor=new THREE.Group();driverDoor.position.set(-1.82,1.12,-1.12);g.add(driverDoor);
+ box(-.13,0,.05,.22,.92,1.65,bodyMat,driverDoor);
+ box(-.13,.66,.05,.12,.56,1.5,mats.glass,driverDoor);
+ box(-.27,.03,-.48,.08,.08,.28,mats.trim,driverDoor);
+ const trunk=
  // Distinct rear trunk deck and hinged lid, visible from the back of the car.
  box(0,1.405,2.55,3.35,.12,1.55,bodyMat,g);
  box(0,1.12,3.48,3.45,.48,.12,bodyMat,g);
@@ -262,7 +289,7 @@ function car(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.ad
  box(0,0,-.68,3.32,.13,1.42,bodyMat,trunk);
  box(0,-.075,-.68,3.05,.035,1.18,mats.dark,trunk);
  box(0,-.12,-1.28,.34,.07,.08,mats.trim,trunk);
- return {g,trunk}}
+ return {g,trunk,passengerDoor,driverDoor}}
 const vehicleObstacles=[];
 const carColors=['#526a83','#8b443a','#c4c2b8','#48514b','#9a805b','#405e68','#6b6c78','#a8a39a'];let playerCar;
 for(let row=0;row<5;row++)for(let col=0;col<9;col++){const x=-30+col*7.5,z=30+row*12;if(row===0&&col===4){playerCar=car(x,z,'#303d50');}else {const parked=car(x,z,carColors[(row*9+col)%carColors.length]);vehicleObstacles.push({x,z,rx:2.6,rz:3.9});}}
@@ -374,7 +401,7 @@ function makeWeapon(kind){
 }
 makeWeapon('SHOTGUN');makeWeapon('CARBINE');makeWeapon('PISTOL');
 const muzzleFlash=new THREE.Mesh(new THREE.IcosahedronGeometry(.12,0),new THREE.MeshBasicMaterial({color:'#ffd36a'}));muzzleFlash.position.set(0,.02,-1.08);weaponRig.add(muzzleFlash);muzzleFlash.visible=false;
-weaponModels[2].visible=true;
+let weaponEquipped=false;weaponModels[2].visible=false;
 const enemies=[];
 const hideReservations=new Set();
 const npcSpawnRegistry=[];
@@ -531,7 +558,7 @@ function sound(type){
   }
  }catch(e){}
 }
-function start(){hasStarted=true;setAiming(false);menu.hidden=true;hud.hidden=true;active=true;intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;hideReservations.clear();score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';setWeapon(2);playerCar.trunk.rotation.x=0;pickupGroup.visible=true;for(const d of doors){d.open=false;d.destroyed=false;d.health=3;d.group.rotation.set(0,0,0);if(!d.group.parent)scene.add(d.group);}for(const l of lockers){l.open=false;l.searched=false;l.door.rotation.set(0,0,0);}for(const e of enemies){e.alive=true;e.state='wander';e.hideSpot=null;e.hideUntil=0;e.hideCheckAt=0;e.hideX=e.home.x;e.hideZ=e.home.z;e.panicUntil=0;e.g.visible=true;e.g.position.copy(e.home);e.g.scale.set(1,1,1);e.g.rotation.set(0,0,0);scene.add(e.g);}currentFloor=0;camera.position.set(-78,.72,29);player.yaw=0;player.pitch=0;beginCinematic(performance.now());}
+function start(){hasStarted=true;setAiming(false);menu.hidden=true;hud.hidden=true;active=true;intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;hideReservations.clear();score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';weaponEquipped=false;setWeapon(2);playerCar.trunk.rotation.x=0;playerCar.passengerDoor.rotation.y=0;playerCar.driverDoor.rotation.y=0;pickupGroup.visible=true;for(const d of doors){d.open=false;d.destroyed=false;d.health=3;d.group.rotation.set(0,0,0);if(!d.group.parent)scene.add(d.group);}for(const l of lockers){l.open=false;l.searched=false;l.door.rotation.set(0,0,0);}for(const e of enemies){e.alive=true;e.state='wander';e.hideSpot=null;e.hideUntil=0;e.hideCheckAt=0;e.hideX=e.home.x;e.hideZ=e.home.z;e.panicUntil=0;e.g.visible=true;e.g.position.copy(e.home);e.g.scale.set(1,1,1);e.g.rotation.set(0,0,0);scene.add(e.g);}currentFloor=0;camera.position.set(-78,.72,29);player.yaw=0;player.pitch=0;beginCinematic(performance.now());}
 document.querySelector('#new-game').onclick=()=>{unlockAudio();start();};document.querySelector('#continue-game').onclick=()=>{if(!hasStarted){start();return;}active=true;menu.hidden=true;hud.hidden=false;};
 const pauseButton=document.querySelector('#pause-game');
 pauseButton.onclick=()=>{if(!active)return;active=false;setAiming(false);hud.hidden=true;menu.hidden=false;announce('GAME PAUSED');};
@@ -595,7 +622,7 @@ for(const el of document.querySelectorAll('#controls button,#joystick')){
  for(const ev of ['pointerup','pointercancel'])el.addEventListener(ev,()=>{drag=null;});
 }
 loadControlSettings();
-function setWeapon(i){weaponIndex=(i+3)%3;weaponEl.textContent=weapons[weaponIndex];ammoEl.textContent='AMMO: '+ammo[weaponIndex];weaponModels.forEach((g,n)=>g.visible=n===weaponIndex);}
+function setWeapon(i){weaponIndex=(i+3)%3;weaponEl.textContent=weapons[weaponIndex];ammoEl.textContent='AMMO: '+ammo[weaponIndex];weaponModels.forEach((g,n)=>g.visible=weaponEquipped&&n===weaponIndex);}
 function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][weaponIndex]))return;lastShot=performance.now();sound('shot');if(ammo[weaponIndex]<=0){announce('OUT OF AMMO');return}ammo[weaponIndex]--;weaponRecoil=1;ammoEl.textContent='AMMO: '+ammo[weaponIndex];muzzleFlash.visible=true;setTimeout(()=>{muzzleFlash.visible=false},65);const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const targets=[...enemies.filter(e=>e.alive).map(e=>e.g),...doors.filter(d=>!d.destroyed&&!d.open).map(d=>d.group)];const hits=ray.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;let enemy=enemies.find(e=>{let n=obj;while(n){if(n===e.g)return true;n=n.parent;}return false;});if(enemy&&enemy.alive){
  enemy.alive=false;
  if(enemy.hideSpot)hideReservations.delete(enemy.hideSpot);
@@ -706,7 +733,7 @@ function interact(){
  if(!intro){
   if(!carExit){announce('Wait for the car-exit animation.');return;}
   const d=Math.hypot(camera.position.x,camera.position.z-33.5);
-  if(d<2.4){if(!trunkOpen){trunkOpen=true;playerCar.trunk.rotation.x=.85;announce('Trunk opened. Take your weapons.');return;}announce('You collect the shotgun, carbine and pistol.');intro=true;setWeapon(2);pickupGroup.visible=false;}
+  if(d<2.4){if(!trunkOpen){trunkOpen=true;playerCar.trunk.rotation.x=.85;announce('Trunk opened. Take your weapons.');return;}announce('You collect the shotgun, carbine and pistol.');intro=true;weaponEquipped=true;setWeapon(2);pickupGroup.visible=false;}
   else announce('Walk around to the back of your car.');
   return;
  }
@@ -760,7 +787,7 @@ function blocked(x,z,floorY=currentFloor*lowerY,hideType=''){
   if(z < -82 && z > -16 && (x < -40 || x > 52)) return true;
   return false;
 }
-let last=performance.now(),nextFootstep=0;function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.04);last=now;if(active){camera.rotation.order='YXZ';if(cinematic){camera.fov=82;camera.updateProjectionMatrix();updateCinematic(now);camera.rotation.set(player.pitch,player.yaw,0);}else{hud.hidden=false;camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?54:82,Math.min(1,dt*10));camera.updateProjectionMatrix();weaponRecoil=THREE.MathUtils.lerp(weaponRecoil,0,Math.min(1,dt*13));weaponRig.position.set(.42,aiming?-.48:-.38+weaponRecoil*.035,aiming?-.92:-.82+weaponRecoil*.16);weaponRig.rotation.x=-weaponRecoil*.12;camera.rotation.set(player.pitch,player.yaw,0);if(!carExit){const t=THREE.MathUtils.clamp((now-exitStarted)/2200,0,1);camera.position.set(2.5*t,1.7,30+Math.sin(t*Math.PI)*.25);if(t>=1){carExit=true;announce('Go to the trunk. Tap USE to open it, then USE again to collect your weapons.');}}else{const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveZ;const str=(keys.has('d')?1:0)-(keys.has('a')?1:0)+moveX;const speed=aiming?5.2:7;if(intro&&(Math.abs(f)+Math.abs(str)>.18)&&now>nextFootstep){sound('step');nextFootstep=now+390;}const nx=camera.position.x+(Math.sin(player.yaw)*f+Math.cos(player.yaw)*str)*speed*dt;const nz=camera.position.z+(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*str)*speed*dt;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz;if(!intro)pickupGroup.rotation.y=Math.sin(now*.001)*.025;}}}
+let last=performance.now(),nextFootstep=0;function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.04);last=now;if(active){camera.rotation.order='YXZ';if(cinematic){camera.fov=82;camera.updateProjectionMatrix();updateCinematic(now);camera.rotation.set(player.pitch,player.yaw,0);}else{hud.hidden=false;camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?54:82,Math.min(1,dt*10));camera.updateProjectionMatrix();weaponRecoil=THREE.MathUtils.lerp(weaponRecoil,0,Math.min(1,dt*13));weaponRig.position.set(.42,aiming?-.48:-.38+weaponRecoil*.035,aiming?-.92:-.82+weaponRecoil*.16);weaponRig.rotation.x=-weaponRecoil*.12;camera.rotation.set(player.pitch,player.yaw,0);if(!carExit){const t=THREE.MathUtils.clamp((now-exitStarted)/3200,0,1);const open=THREE.MathUtils.clamp(t/.22,0,1);const close=THREE.MathUtils.clamp((t-.68)/.22,0,1);playerCar.passengerDoor.rotation.y=-1.12*open*(1-close);camera.position.set(2.5*Math.min(1,t/.72),1.7,30+Math.sin(t*Math.PI)*.25);if(t>=1){playerCar.passengerDoor.rotation.y=0;carExit=true;announce('Go to the trunk. Tap USE to open it, then USE again to collect your weapons.');}}else{const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveZ;const str=(keys.has('d')?1:0)-(keys.has('a')?1:0)+moveX;const speed=aiming?5.2:7;if(intro&&(Math.abs(f)+Math.abs(str)>.18)&&now>nextFootstep){sound('step');nextFootstep=now+390;}const nx=camera.position.x+(Math.sin(player.yaw)*f+Math.cos(player.yaw)*str)*speed*dt;const nz=camera.position.z+(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*str)*speed*dt;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz;if(!intro)pickupGroup.rotation.y=Math.sin(now*.001)*.025;}}}
 if(active&&!cinematic)for(const e of enemies){if(!e.alive)continue;
   const dx=e.g.position.x-camera.position.x,dz=e.g.position.z-camera.position.z,dist=Math.hypot(dx,dz);
   // Never manually hide living enemies by distance. The old 68-unit cutoff made them
