@@ -511,7 +511,7 @@ function interact(){
  if(!intro){
   if(!carExit){announce('Wait for the car-exit animation.');return;}
   const d=Math.hypot(camera.position.x,camera.position.z-33.5);
-  if(d<2.4){if(!trunkOpen){trunkOpen=true;playerCar.trunk.rotation.x=-.85;announce('Trunk opened. Take your weapons.');return;}announce('You collect the shotgun, carbine and pistol.');intro=true;setWeapon(2);pickupGroup.visible=false;}
+  if(d<2.4){if(!trunkOpen){trunkOpen=true;playerCar.trunk.rotation.x=.85;announce('Trunk opened. Take your weapons.');return;}announce('You collect the shotgun, carbine and pistol.');intro=true;setWeapon(2);pickupGroup.visible=false;}
   else announce('Walk around to the back of your car.');
   return;
  }
