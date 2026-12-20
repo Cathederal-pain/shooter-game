@@ -89,7 +89,7 @@ function classroomDesk(x,z,roomName){
   box(hx+.55,.52,hz,.58,.12,.58,mats.wood);
   for(const dx of [.31,.79])for(const zz of [-.2,.2])box(hx+dx,.26,hz+zz,.055,.52,.055,mats.trim);
   box(hx+.55,.79,hz,.58,.08,.58,mats.wood);
-  classroomHideSpots.push({x:hx,z:hz,y:0,kind:'desk',room:roomName});
+  for(const offset of [-.3,.3])classroomHideSpots.push({x:hx+offset,z:hz,y:0,kind:'desk',room:roomName});
   furnitureObstacles.push({x:hx,z:hz,y:0,rx:.66,rz:.46});
   furnitureObstacles.push({x:hx+.55,z:hz,y:0,rx:.36,rz:.36});
  }
