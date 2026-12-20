@@ -403,8 +403,53 @@ const aimButton=document.querySelector('#aim');
 function setAiming(on){aiming=!!on&&active&&intro;aimButton.classList.toggle('pressed',aiming);aimButton.setAttribute('aria-pressed',String(aiming));aimButton.textContent=aiming?'AIM ON':'AIM';document.querySelector('#hud').classList.toggle('aiming',aiming);}
 aimButton.addEventListener('click',()=>setAiming(!aiming));
 document.querySelector('#shoot').onclick=shoot;document.querySelector('#weapon').addEventListener('click',()=>setWeapon((weaponIndex+1)%3));
-let lookId=null,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(!active)return;lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(lookId!==e.pointerId||!active)return;player.yaw-=(e.clientX-lastX)*.004;player.pitch=THREE.MathUtils.clamp(player.pitch-(e.clientY-lastY)*.004,-1.25,1.25);lastX=e.clientX;lastY=e.clientY});renderer.domElement.addEventListener('pointerup',()=>lookId=null);
-const joy=document.querySelector('#joystick');let moveX=0,moveZ=0;joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);const r=joy.getBoundingClientRect();moveX=(e.clientX-r.left-r.width/2)/(r.width/2);moveZ=(e.clientY-r.top-r.height/2)/(r.height/2)});joy.addEventListener('pointermove',e=>{if(!joy.hasPointerCapture(e.pointerId))return;const r=joy.getBoundingClientRect();moveX=THREE.MathUtils.clamp((e.clientX-r.left-r.width/2)/(r.width/2),-1,1);moveZ=THREE.MathUtils.clamp((e.clientY-r.top-r.height/2)/(r.height/2),-1,1)});for(const ev of ['pointerup','pointercancel'])joy.addEventListener(ev,()=>{moveX=0;moveZ=0});
+// Keep look and movement as separate touch controls. A joystick touch must never rotate the camera.
+let lookId=null,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!active||e.pointerType==='mouse'&&e.button!==0||lookId!==null)return;
+ lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;
+ try{renderer.domElement.setPointerCapture(e.pointerId);}catch(err){}
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(lookId!==e.pointerId||!active)return;
+ player.yaw-=(e.clientX-lastX)*.004;
+ player.pitch=THREE.MathUtils.clamp(player.pitch-(e.clientY-lastY)*.004,-1.25,1.25);
+ lastX=e.clientX;lastY=e.clientY;
+});
+function endLook(e){if(lookId===e.pointerId)lookId=null;}
+renderer.domElement.addEventListener('pointerup',endLook);
+renderer.domElement.addEventListener('pointercancel',endLook);
+renderer.domElement.addEventListener('lostpointercapture',endLook);
+
+const joy=document.querySelector('#joystick');
+let moveX=0,moveZ=0,joyPointerId=null;
+function updateJoystick(e){
+ const r=joy.getBoundingClientRect();
+ if(!r.width||!r.height)return;
+ let x=(e.clientX-(r.left+r.width/2))/(r.width/2);
+ let z=(e.clientY-(r.top+r.height/2))/(r.height/2);
+ const length=Math.hypot(x,z);
+ if(length>1){x/=length;z/=length;}
+ moveX=x;moveZ=z;
+}
+function releaseJoystick(e){
+ if(joyPointerId!==e.pointerId)return;
+ joyPointerId=null;moveX=0;moveZ=0;
+}
+joy.addEventListener('pointerdown',e=>{
+ if(!active||joyPointerId!==null)return;
+ e.preventDefault();e.stopPropagation();
+ joyPointerId=e.pointerId;
+ try{joy.setPointerCapture(e.pointerId);}catch(err){}
+ updateJoystick(e);
+});
+joy.addEventListener('pointermove',e=>{
+ if(joyPointerId!==e.pointerId)return;
+ e.preventDefault();e.stopPropagation();updateJoystick(e);
+});
+joy.addEventListener('pointerup',releaseJoystick);
+joy.addEventListener('pointercancel',releaseJoystick);
+joy.addEventListener('lostpointercapture',releaseJoystick);
 const keys=new Set();addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.key==='1')setWeapon(0);if(e.key==='2')setWeapon(1);if(e.key==='3')setWeapon(2);if(e.key===' '){e.preventDefault();shoot()}if(e.key.toLowerCase()==='e')interact()});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 let currentFloor=0;
 const stairZones=[{x:0,z:-35},{x:0,z:-62}];
