@@ -30,7 +30,7 @@ applyGraphicsQuality();
 const mats={asphalt:new THREE.MeshLambertMaterial({color:'#303438',flatShading:true}),concrete:new THREE.MeshLambertMaterial({color:'#99968b',flatShading:true}),grass:new THREE.MeshLambertMaterial({color:'#4b6247',flatShading:true}),brick:new THREE.MeshLambertMaterial({color:'#9b8c78',flatShading:true}),trim:new THREE.MeshLambertMaterial({color:'#d0c5ad',flatShading:true}),glass:new THREE.MeshLambertMaterial({color:'#3c5964'}),dark:new THREE.MeshLambertMaterial({color:'#171c20'}),yellow:new THREE.MeshLambertMaterial({color:'#c5a447'}),green:new THREE.MeshLambertMaterial({color:'#82968a'}),wood:new THREE.MeshLambertMaterial({color:'#70543d'}),hallway:new THREE.MeshLambertMaterial({color:'#967052'}),enemy:new THREE.MeshLambertMaterial({color:'#788f78',flatShading:true})};
 function box(x,y,z,w,h,d,material,group=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);group.add(m);return m}
 function cyl(x,y,z,r,h,material,group=scene){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,10),material);m.position.set(x,y,z);group.add(m);return m}
-function label(text,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#20313b';ctx.fillRect(0,0,512,128);ctx.fillStyle='#f5f0df';ctx.font='bold 58px sans-serif';ctx.textAlign='center';ctx.fillText(text,256,82);const tex=new THREE.CanvasTexture(c);const m=new THREE.Mesh(new THREE.PlaneGeometry(5,1.25),new THREE.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);scene.add(m)}
+function label(){/* Floating room and area labels intentionally disabled. */}
 // Outdoor grounds and a marked, generously spaced parking lot.
 box(0,-.18,0,180,.3,180,mats.grass);box(0,-.02,10,76,.12,94,mats.asphalt);
 for(let row=0;row<5;row++){
@@ -161,7 +161,33 @@ for(const [cx,cz,w,d] of [[-29,-53,20,28],[-12,-53,12,27],[-29,-28,20,14],[-10,-
 }
 for(const z of [-35,-62]){const stair=new THREE.Group();scene.add(stair);for(let i=0;i<9;i++)box(0,lowerY+.3+i*.38,z+i*.55,3.4,.22,.62,mats.trim,stair);}
 box(0,.02,-9,16,.12,8,mats.concrete);
-label('MAIN ENTRANCE',0,2.5,-11.2);
+ // Proper front entrance: facade, double doors, and a covered entry porch.
+ const frontZ=-13.25;
+ const facadeMat=new THREE.MeshLambertMaterial({color:'#a9aaa3',flatShading:true});
+ const doorMat=new THREE.MeshLambertMaterial({color:'#59483a',flatShading:true});
+ const doorGlass=new THREE.MeshLambertMaterial({color:'#78939a',transparent:true,opacity:.72});
+ box(-5,1.65,frontZ,6,3.3,.42,facadeMat);
+ box(5,1.65,frontZ,6,3.3,.42,facadeMat);
+ box(0,3.15,frontZ,4,.3,.5,facadeMat);
+ box(-2.05,1.65,frontZ,.28,3.3,.65,facadeMat);
+ box(2.05,1.65,frontZ,.28,3.3,.65,facadeMat);
+ const entranceController=new THREE.Group();entranceController.position.set(0,0,frontZ);scene.add(entranceController);
+ const leftLeaf=new THREE.Group();leftLeaf.position.set(-1.8,1.35,.12);entranceController.add(leftLeaf);
+ box(.9,0,0,1.8,2.7,.16,doorMat,leftLeaf);
+ box(.9,.12,-.09,1.48,2.25,.035,doorGlass,leftLeaf);
+ box(1.58,0,-.13,.07,.22,.06,mats.yellow,leftLeaf);
+ const rightLeaf=new THREE.Group();rightLeaf.position.set(1.8,1.35,.12);entranceController.add(rightLeaf);
+ box(-.9,0,0,1.8,2.7,.16,doorMat,rightLeaf);
+ box(-.9,.12,-.09,1.48,2.25,.035,doorGlass,rightLeaf);
+ box(-1.58,0,-.13,.07,.22,.06,mats.yellow,rightLeaf);
+ // Door leaves are attached to their own hinge pivots for a proper double-door swing.
+ leftLeaf.position.x=-1.8;rightLeaf.position.x=1.8;
+ doors.push({group:entranceController,room:'Main Entrance',x:0,z:frontZ,y:0,doorWidth:3.6,open:false,locked:false,destroyed:false,health:3});
+ solidWalls.push({x:-5,z:frontZ,y:0,rx:3.05,rz:.35},{x:5,z:frontZ,y:0,rx:3.05,rz:.35});
+ box(0,3.35,-13,16,.2,8,ceilingMaterial);
+ box(0,.13,-14.1,5.2,.18,1.8,mats.concrete);
+ box(0,3.62,-11.1,7,.22,4.2,facadeMat);
+ for(const x of [-3.15,3.15])box(x,1.8,-11.1,.28,3.6,.28,facadeMat);
 // Parking vehicles, each with separated body, cabin, wheels, glass and lights.
 function car(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const bodyMat=new THREE.MeshStandardMaterial({color});box(0,.8,0,4.2,1.15,7,bodyMat,g);box(0,1.65,-.25,3.45,.95,3.65,mats.glass,g);for(const wx of [-1.65,1.65])for(const wz of [-2.25,2.25]){const w=cyl(wx,.55,wz,.62,.35,mats.dark,g);w.rotation.z=Math.PI/2;}for(const wx of [-1.45,1.45])box(wx,1.05,3.53,.55,.28,.08,mats.trim,g);
  // Distinct rear trunk deck and hinged lid, visible from the back of the car.
