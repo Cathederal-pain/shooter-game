@@ -43,6 +43,15 @@ function room(x,z,w,d,name,y=0){
 }
 function corridor(x,z,w,d,y=0){roomFloor(x,z,w,d,y);}
 corridor(0,-48,15,62);
+// Hallway locker banks: shallow enough to preserve a clear walking lane.
+const hallwayHideSpots=[];
+for(const side of [-1,1])for(let n=0;n<9;n++){
+ const z=-39-n*2.15,x=side*6.72;
+ box(x,1.08,z,.62,2.16,.52,mats.trim);
+ box(x,1.08,z-.275,.54,2.02,.035,mats.dark);
+ for(const ventY of [.72,.82])box(x,ventY,z-.3,.22,.035,.025,mats.glass);
+ hallwayHideSpots.push({x:side*5.92,z,y:0});
+}
 room(-29,-53,20,28,'LIBRARY');
 room(-12,-53,12,27,'AUDITORIUM LOBBY');
 room(-17,-27,18,13,'STAGE / SUPPORT');
@@ -51,13 +60,19 @@ room(-29,-75,20,12,'SCIENCE');
 // Individual classroom doors and partitions, following the repeated small-room blocks in the plan.
 const classroomHideSpots=[];
 function classroomDesk(x,z){
- // Two small desk clusters per classroom; each has a usable low hiding position.
+ // Two desk clusters, each with a chair and a clear crouch-space beneath the desktop.
  for(const dz of [-2.25,2.25]){
   const hx=x,hz=z+dz;
   box(hx,.78,hz,1.12,.12,.76,mats.wood);
   for(const dx of [-.46,.46])for(const zz of [-.28,.28])box(hx+dx,.39,hz+zz,.07,.78,.07,mats.trim);
+  box(hx+1.02,.52,hz,.58,.12,.58,mats.wood);
+  for(const dx of [.78,1.26])for(const zz of [-.2,.2])box(hx+dx,.26,hz+zz,.055,.52,.055,mats.trim);
+  box(hx+1.02,.79,hz,.58,.08,.58,mats.wood);
   classroomHideSpots.push({x:hx,z:hz,y:0});
  }
+ // A simple chalk/white board on the front wall of each classroom.
+ box(x,1.95,z-5.38,Math.min(2.8,3.2),1.15,.08,mats.dark);
+ box(x,1.95,z-5.31,2.62,.98,.035,mats.glass);
 }
 function classroomRow(prefix,cx,z,count,width=7.1,depth=11.2){
  const left=cx-(count-1)*width/2;
@@ -344,7 +359,8 @@ for(const e of enemies){if(!e.alive)continue;
     const choice=Math.random();
     e.state=choice<.38?'hide':choice<.83?'flee':'freeze';
     e.hideUntil=now+7000;e.panicUntil=now+3500;
-    const spot=classroomHideSpots.filter(s=>Math.abs(s.y-e.home.y)<.1).sort((a,b)=>Math.hypot(a.x-e.g.position.x,a.z-e.g.position.z)-Math.hypot(b.x-e.g.position.x,b.z-e.g.position.z))[0];
+    const allHideSpots=e.home.y===0?[...classroomHideSpots,...hallwayHideSpots]:classroomHideSpots.filter(s=>Math.abs(s.y-e.home.y)<.1);
+    const spot=allHideSpots.sort((a,b)=>Math.hypot(a.x-e.g.position.x,a.z-e.g.position.z)-Math.hypot(b.x-e.g.position.x,b.z-e.g.position.z))[0];
     if(spot&&Math.hypot(spot.x-e.g.position.x,spot.z-e.g.position.z)<7){e.hideX=spot.x;e.hideZ=spot.z;}else{e.hideX=e.g.position.x;e.hideZ=e.g.position.z;}
   }
   if(e.state==='hide'){
