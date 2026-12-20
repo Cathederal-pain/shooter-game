@@ -122,14 +122,59 @@ function registerNpcRoom(name,cx,cz,w,d,count=10,floorY=0){
  }
 }
 function enemy(spawn){
+ const index=enemies.length;
+ const outfits=[
+  ['#26364b','#202630','#17191d'],['#6b3340','#292b35','#17191d'],
+  ['#466b55','#343b48','#28201a'],['#725b3d','#292d38','#202020'],
+  ['#453b68','#242633','#17191d'],['#77716a','#30343a','#242424'],
+  ['#8a3e28','#292c31','#1d1d1d'],['#315c72','#39343a','#17191d'],
+  ['#6c633e','#343b40','#24201c'],['#553d36','#242b39','#161719']
+ ];
+ const hairColors=['#211a18','#3b261b','#70452a','#b18b4e','#171719','#8b8580','#5b3328','#d0b477'];
+ const look=index%outfits.length,style=index%7;
+ const shirtMat=new THREE.MeshLambertMaterial({color:outfits[look][0],flatShading:true});
+ const pantsMat=new THREE.MeshLambertMaterial({color:outfits[look][1],flatShading:true});
+ const shoeMat=new THREE.MeshLambertMaterial({color:outfits[look][2],flatShading:true});
+ const hairMat=new THREE.MeshLambertMaterial({color:hairColors[(index*3+style)%hairColors.length],flatShading:true});
+ const skinMat=mats.enemy;
  const g=new THREE.Group();g.position.set(spawn.x,spawn.y,spawn.z);scene.add(g);
- cyl(0,1.05,0,.42,1.25,mats.enemy,g);
- const head=new THREE.Mesh(new THREE.IcosahedronGeometry(.43,1),mats.enemy);head.position.y=1.9;head.scale.set(.92,1.08,.9);g.add(head);const jaw=new THREE.Mesh(new THREE.BoxGeometry(.46,.22,.34),mats.enemy);jaw.position.set(0,1.62,-.22);g.add(jaw);
- for(let ex of [-.17,.17]){const e=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),mats.eye);e.position.set(ex,1.98,-.36);g.add(e)}
+ // Clothing forms a clear silhouette over the creature's skin.
+ cyl(0,1.05,0,.43,1.22,shirtMat,g);
+ cyl(0,1.68,0,.16,.22,skinMat,g);
+ const head=new THREE.Mesh(new THREE.IcosahedronGeometry(.43,1),skinMat);head.position.y=1.9;head.scale.set(.92,1.08,.9);g.add(head);
+ const jaw=new THREE.Mesh(new THREE.BoxGeometry(.46,.22,.34),skinMat);jaw.position.set(0,1.62,-.22);g.add(jaw);
+ for(const ex of [-.17,.17]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),mats.eye);eye.position.set(ex,1.98,-.36);g.add(eye);}
+ // Seven repeatable hair silhouettes: cropped, long, curls, swept, bun, fringe and side-part.
+ const hair=new THREE.Group();hair.position.set(0,2.12,0);g.add(hair);
+ const cap=new THREE.Mesh(new THREE.IcosahedronGeometry(.39,style===2?1:0),hairMat);
+ cap.scale.set(style===1?.98:1.02,style===4?.72:.68,1.0);cap.position.y=.08;hair.add(cap);
+ if(style===1||style===5){
+  for(const sx of [-.31,.31]){const lock=new THREE.Mesh(new THREE.BoxGeometry(.16,.68,.2),hairMat);lock.position.set(sx,-.2,-.02);hair.add(lock);}
+ }
+ if(style===2){
+  for(let n=0;n<7;n++){const a=n*Math.PI*2/7;const curl=new THREE.Mesh(new THREE.IcosahedronGeometry(.15,0),hairMat);curl.position.set(Math.cos(a)*.29,.12,Math.sin(a)*.24);hair.add(curl);}
+ }
+ if(style===3||style===6){const fringe=new THREE.Mesh(new THREE.BoxGeometry(.48,.18,.2),hairMat);fringe.position.set(style===3?.1:-.08,-.02,-.31);fringe.rotation.z=style===3?-.22:.18;hair.add(fringe);}
+ if(style===4){const bun=new THREE.Mesh(new THREE.IcosahedronGeometry(.2,1),hairMat);bun.position.set(0,.32,.25);hair.add(bun);}
+ // Hooded outfits get a raised hood behind the head; others get a collar or tie.
+ if(look===0||look===4||look===7){const hood=new THREE.Mesh(new THREE.BoxGeometry(.72,.76,.22),shirtMat);hood.position.set(0,1.92,.28);g.add(hood);}
+ else {const collar=new THREE.Mesh(new THREE.BoxGeometry(.32,.12,.3),new THREE.MeshLambertMaterial({color:'#b7b1a1'}));collar.position.set(0,1.55,-.04);g.add(collar);}
+ if(look===3||look===5){const tie=new THREE.Mesh(new THREE.BoxGeometry(.09,.48,.07),new THREE.MeshLambertMaterial({color:'#25252a'}));tie.position.set(0,1.24,-.43);g.add(tie);}
  const arms=[],legs=[];
- for(const sx of [-.48,.48]){const pivot=new THREE.Group();pivot.position.set(sx,1.48,0);g.add(pivot);box(0,-.38,0,.18,.82,.2,mats.enemy,pivot);arms.push(pivot);}
- for(const sx of [-.2,.2]){const pivot=new THREE.Group();pivot.position.set(sx,.55,0);g.add(pivot);box(0,-.27,0,.22,.58,.25,mats.enemy,pivot);legs.push(pivot);}
- enemies.push({g,arms,legs,alive:true,spawnId:spawn.id,room:spawn.room,home:new THREE.Vector3(spawn.x,spawn.y,spawn.z),phase:enemies.length*.73,state:'wander',hideUntil:0,hideX:spawn.x,hideZ:spawn.z,panicUntil:0});
+ for(const sx of [-.48,.48]){
+  const pivot=new THREE.Group();pivot.position.set(sx,1.48,0);g.add(pivot);
+  box(0,-.38,0,.18,.82,.2,skinMat,pivot);
+  box(0,-.15,-.015,.25,.42,.24,shirtMat,pivot);
+  arms.push(pivot);
+ }
+ for(const sx of [-.2,.2]){
+  const pivot=new THREE.Group();pivot.position.set(sx,.55,0);g.add(pivot);
+  box(0,-.27,0,.22,.58,.25,skinMat,pivot);
+  box(0,-.25,0,.245,.48,.27,pantsMat,pivot);
+  box(0,-.55,-.035,.29,.16,.42,shoeMat,pivot);
+  legs.push(pivot);
+ }
+ enemies.push({g,arms,legs,alive:true,spawnId:spawn.id,room:spawn.room,home:new THREE.Vector3(spawn.x,spawn.y,spawn.z),phase:index*.73,state:'wander',hideUntil:0,hideX:spawn.x,hideZ:spawn.z,panicUntil:0});
 }
 // Ten fixed enemy spawns in each of the 18 individual classrooms represented by the repeated room blocks.
 for(let i=0;i<5;i++){
