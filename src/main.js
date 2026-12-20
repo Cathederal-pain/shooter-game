@@ -219,6 +219,28 @@ box(0,.02,-9,16,.12,8,mats.concrete);
  texturedFloor(0,-14.1,5.2,1.8,.225,mats.concrete);
  box(0,3.62,-11.1,7,.22,4.2,facadeMat);
  for(const x of [-3.15,3.15])box(x,1.8,-11.1,.28,3.6,.28,facadeMat);
+
+// Continuous school shell: fill floor gaps and close every outer edge on both levels.
+const shellLeft=-40,shellRight=51,shellBack=-84,shellFront=frontZ;
+const shellWidth=shellRight-shellLeft,shellDepth=shellFront-shellBack;
+const shellCenterX=(shellLeft+shellRight)/2,shellCenterZ=(shellBack+shellFront)/2;
+function closeSchoolLevel(levelY){
+ // A continuous floor underneath all rooms and corridors removes exposed ground gaps.
+ texturedFloor(shellCenterX,shellCenterZ,shellWidth,shellDepth,levelY-.035,schoolFloor);
+ // Continuous perimeter walls on the west, east and rear sides.
+ wall(shellLeft,shellCenterZ,.32,shellDepth,3.2,levelY);
+ wall(shellRight,shellCenterZ,.32,shellDepth,3.2,levelY);
+ wall(shellCenterX,shellBack,shellWidth,.32,3.2,levelY);
+ // Front facade is continuous except for the existing double-door entrance.
+ const doorOpening=4.2;
+ const leftSpan=(shellWidth-doorOpening)/2;
+ wall(shellLeft+leftSpan/2,shellFront,leftSpan,.32,3.2,levelY);
+ wall(shellRight-leftSpan/2,shellFront,leftSpan,.32,3.2,levelY);
+ // A solid roof/ceiling closes the building; existing room ceilings sit flush below it.
+ box(shellCenterX,levelY+3.32,shellCenterZ,shellWidth+.32,.22,shellDepth+.32,ceilingMaterial);
+}
+closeSchoolLevel(0);
+closeSchoolLevel(lowerY);
 // Parking vehicles, each with separated body, cabin, wheels, glass and lights.
 function car(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const bodyMat=new THREE.MeshStandardMaterial({color});box(0,.8,0,4.2,1.15,7,bodyMat,g);box(0,1.65,-.25,3.45,.95,3.65,mats.glass,g);for(const wx of [-1.65,1.65])for(const wz of [-2.25,2.25]){const w=cyl(wx,.55,wz,.62,.35,mats.dark,g);w.rotation.z=Math.PI/2;}for(const wx of [-1.45,1.45])box(wx,1.05,3.53,.55,.28,.08,mats.trim,g);
  // Distinct rear trunk deck and hinged lid, visible from the back of the car.
