@@ -418,13 +418,13 @@ function interact(){
 }
 const use=document.createElement('button');use.id='use';use.textContent='USE';document.querySelector('#controls').appendChild(use);use.onclick=interact;
 // Axis-aligned collision checks keep the player outside parked cars and solid school walls.
-function blocked(x,z,floorY=currentFloor*lowerY){
+function blocked(x,z,floorY=currentFloor*lowerY,allowFurniture=false){
   if(x < -52 || x > 56 || z < -88 || z > 70) return true;
   for(const o of vehicleObstacles){if(Math.abs(x-o.x)<o.rx && Math.abs(z-o.z)<o.rz)return true;}
   // Locker cabinets occupy real space along both sides of the main hallway.
   for(const l of lockers){if(Math.abs(l.y-floorY)<.2&&Math.abs(x-l.x)<.48&&Math.abs(z-l.z)<.43)return true;}
   // Keep players and wandering enemies from clipping through classroom desks and chairs.
-  for(const o of furnitureObstacles){if(Math.abs(o.y-floorY)<.2&&Math.abs(x-o.x)<o.rx+.2&&Math.abs(z-o.z)<o.rz+.2)return true;}
+  if(!allowFurniture)for(const o of furnitureObstacles){if(Math.abs(o.y-floorY)<.2&&Math.abs(x-o.x)<o.rx+.2&&Math.abs(z-o.z)<o.rz+.2)return true;}
   // Physical collision against room walls, with openings left clear for doorways.
   for(const w of solidWalls){if(Math.abs(w.y-floorY)<.2&&Math.abs(x-w.x)<w.rx+.28&&Math.abs(z-w.z)<w.rz+.28)return true;}
   for(const d of doors){if(!d.destroyed&&!d.open&&Math.abs(d.y-floorY)<.2&&Math.abs(x-d.x)<d.doorWidth/2+.25&&Math.abs(z-d.z)<.28)return true;}
@@ -447,22 +447,28 @@ if(active)for(const e of enemies){if(!e.alive)continue;
     e.state=choice<.38?'hide':choice<.83?'flee':'freeze';
     e.hideUntil=now+7000;e.hideCheckAt=now+10000;e.panicUntil=now+3500;
     const allHideSpots=e.home.y===0?(e.room.includes('Classroom')?classroomHideSpots.filter(s=>s.room===e.room):hallwayHideSpots):lowerHideSpots;
-    const spot=allHideSpots.sort((a,b)=>Math.hypot(a.x-e.g.position.x,a.z-e.g.position.z)-Math.hypot(b.x-e.g.position.x,b.z-e.g.position.z))[0];
-    if(spot&&Math.hypot(spot.x-e.g.position.x,spot.z-e.g.position.z)<7){e.hideX=spot.x;e.hideZ=spot.z;}else{e.hideX=e.g.position.x;e.hideZ=e.g.position.z;}
+    let spot=null,bestSpotDistance=Infinity;
+    for(const candidate of allHideSpots){
+      const candidateDistance=Math.hypot(candidate.x-e.g.position.x,candidate.z-e.g.position.z);
+      if(candidateDistance<bestSpotDistance){spot=candidate;bestSpotDistance=candidateDistance;}
+    }
+    if(spot&&bestSpotDistance<7){e.hideX=spot.x;e.hideZ=spot.z;e.hideKind=spot.kind||'corner';}
+    else{e.hideX=e.g.position.x;e.hideZ=e.g.position.z;e.hideKind='corner';}
   }
   if(e.state==='hide'){
     // Move toward the remembered hiding place instead of teleporting across the room.
     const hx=e.hideX-e.g.position.x,hz=e.hideZ-e.g.position.z;
     const hideDist=Math.hypot(hx,hz);
-    if(hideDist>1.05){
-      const step=Math.min(1.35*dt,hideDist-1.05);
+    const deskHide=e.hideKind==='desk';
+    // Classmates crouch before slipping into the open space beneath their own desk.
+    e.g.scale.y=deskHide?.34:(hideDist>1.05?1:.34);
+    if(hideDist>(deskHide?.18:1.05)){
+      const step=Math.min((deskHide?.9:1.35)*dt,hideDist-(deskHide?.18:1.05));
       const nx=e.g.position.x+hx/hideDist*step,nz=e.g.position.z+hz/hideDist*step;
-      if(!blocked(nx,e.g.position.z,e.home.y))e.g.position.x=nx;
-      if(!blocked(e.g.position.x,nz,e.home.y))e.g.position.z=nz;
+      if(!blocked(nx,e.g.position.z,e.home.y,deskHide))e.g.position.x=nx;
+      if(!blocked(e.g.position.x,nz,e.home.y,deskHide))e.g.position.z=nz;
       e.g.rotation.y=Math.atan2(hx,hz);
-      e.g.scale.y=1;
     }else{
-      e.g.scale.y=.34;
       e.g.position.y=e.home.y;
     }
     if(dist>22&&now>=e.hideCheckAt){e.hideCheckAt=now+10000;if(Math.random()<.1){e.state='wander';e.g.scale.y=1;}}
