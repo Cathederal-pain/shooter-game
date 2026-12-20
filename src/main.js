@@ -49,11 +49,22 @@ room(-17,-27,18,13,'STAGE / SUPPORT');
 room(-29,-28,20,14,'MUSIC / PRACTICE');
 room(-29,-75,20,12,'SCIENCE');
 // Individual classroom doors and partitions, following the repeated small-room blocks in the plan.
+const classroomHideSpots=[];
+function classroomDesk(x,z){
+ // Two small desk clusters per classroom; each has a usable low hiding position.
+ for(const dz of [-2.25,2.25]){
+  const hx=x,hz=z+dz;
+  box(hx,.78,hz,1.12,.12,.76,mats.wood);
+  for(const dx of [-.46,.46])for(const zz of [-.28,.28])box(hx+dx,.39,hz+zz,.07,.78,.07,mats.trim);
+  classroomHideSpots.push({x:hx,z:hz,y:0});
+ }
+}
 function classroomRow(prefix,cx,z,count,width=7.1,depth=11.2){
  const left=cx-(count-1)*width/2;
  for(let i=0;i<count;i++){
   const x=left+i*width;
   room(x,z,width-.18,depth,prefix+' '+(i+1));
+  classroomDesk(x,z);
  }
 }
 classroomRow('West Classroom',-10,-75,5,3.85,11.2);
@@ -333,11 +344,12 @@ for(const e of enemies){if(!e.alive)continue;
     const choice=Math.random();
     e.state=choice<.38?'hide':choice<.83?'flee':'freeze';
     e.hideUntil=now+7000;e.panicUntil=now+3500;
-    e.hideX=e.g.position.x;e.hideZ=e.g.position.z;
+    const spot=classroomHideSpots.filter(s=>Math.abs(s.y-e.home.y)<.1).sort((a,b)=>Math.hypot(a.x-e.g.position.x,a.z-e.g.position.z)-Math.hypot(b.x-e.g.position.x,b.z-e.g.position.z))[0];
+    if(spot&&Math.hypot(spot.x-e.g.position.x,spot.z-e.g.position.z)<7){e.hideX=spot.x;e.hideZ=spot.z;}else{e.hideX=e.g.position.x;e.hideZ=e.g.position.z;}
   }
   if(e.state==='hide'){
-    // Crouch in the remembered hiding spot and remain there indefinitely.
-    e.g.scale.y=.48;e.g.position.x=e.hideX;e.g.position.z=e.hideZ;
+    // Crouch beneath a nearby classroom desk and remember that exact hiding place.
+    e.g.scale.y=.34;e.g.position.x=e.hideX;e.g.position.z=e.hideZ;e.g.position.y=e.home.y;
     if(dist>22&&Math.random()<.1){e.state='wander';e.g.scale.y=1;}
     continue;
   }
