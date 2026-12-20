@@ -172,7 +172,37 @@ function sound(type){
  }catch(e){}
 }
 function start(){menu.hidden=true;hud.hidden=false;active=true;intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';setWeapon(2);playerCar.trunk.rotation.x=0;pickupGroup.visible=true;for(const e of enemies){e.alive=true;e.state='wander';e.hideUntil=0;e.panicUntil=0;e.g.position.copy(e.home);e.g.scale.set(1,1,1);scene.add(e.g);}currentFloor=0;camera.position.set(0,1.35,30);player.yaw=0;player.pitch=0;announce('You park beside the school. Getting out of the car...');}
-document.querySelector('#new-game').onclick=start;document.querySelector('#continue-game').onclick=()=>{if(active){menu.hidden=true;hud.hidden=false}};document.querySelector('#settings').onclick=()=>announce('Settings and control customization are coming next.');
+document.querySelector('#new-game').onclick=start;document.querySelector('#continue-game').onclick=()=>{if(active){menu.hidden=true;hud.hidden=false}};const settingsPanel=document.querySelector('#settings-panel');
+const volumeControl=document.querySelector('#volume-control'),sizeControl=document.querySelector('#size-control'),opacityControl=document.querySelector('#opacity-control'),moveControl=document.querySelector('#move-controls');
+let controlMoveMode=false;
+function applyControlSettings(){
+ masterVolume=Number(volumeControl.value)/100;
+ document.documentElement.style.setProperty('--control-scale',String(Number(sizeControl.value)/100));
+ document.documentElement.style.setProperty('--control-alpha',String(Number(opacityControl.value)/100));
+ document.querySelectorAll('#controls button,#joystick').forEach(el=>{el.style.touchAction=controlMoveMode?'none':'none';el.draggable=controlMoveMode;el.style.outline=controlMoveMode?'2px dashed #c9a7ff':'';});
+}
+function saveControlSettings(){
+ const data={volume:volumeControl.value,size:sizeControl.value,opacity:opacityControl.value,positions:{}};
+ document.querySelectorAll('#controls button,#joystick').forEach(el=>{const r=el.getBoundingClientRect();data.positions[el.id]={left:r.left/innerWidth,top:r.top/innerHeight};});
+ try{localStorage.setItem('shooter-controls-v1',JSON.stringify(data));}catch(e){}
+}
+function loadControlSettings(){
+ try{const d=JSON.parse(localStorage.getItem('shooter-controls-v1')||'null');if(!d)return;volumeControl.value=d.volume??22;sizeControl.value=d.size??100;opacityControl.value=d.opacity??75;for(const [id,p] of Object.entries(d.positions||{})){const el=document.getElementById(id);if(el){el.style.left=(p.left*100)+'%';el.style.top=(p.top*100)+'%';el.style.right='auto';el.style.bottom='auto';}}}catch(e){}
+ applyControlSettings();
+}
+document.querySelector('#settings').onclick=()=>{settingsPanel.hidden=false;loadControlSettings();};
+document.querySelector('#close-settings').onclick=()=>{settingsPanel.hidden=true;saveControlSettings();};
+for(const el of [volumeControl,sizeControl,opacityControl])el.addEventListener('input',applyControlSettings);
+moveControl.addEventListener('change',()=>{controlMoveMode=moveControl.checked;announce(controlMoveMode?'Drag the control buttons to reposition them.':'Control positioning locked.');applyControlSettings();});
+document.querySelector('#save-controls').onclick=()=>{saveControlSettings();controlMoveMode=false;moveControl.checked=false;applyControlSettings();announce('Control layout saved.');};
+document.querySelector('#reset-controls').onclick=()=>{try{localStorage.removeItem('shooter-controls-v1');}catch(e){}for(const el of document.querySelectorAll('#controls button,#joystick')){el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';}volumeControl.value=22;sizeControl.value=100;opacityControl.value=75;moveControl.checked=false;controlMoveMode=false;applyControlSettings();announce('Controls reset.');};
+for(const el of document.querySelectorAll('#controls button,#joystick')){
+ let drag=null;
+ el.addEventListener('pointerdown',e=>{if(!controlMoveMode)return;drag={x:e.clientX,y:e.clientY,left:el.getBoundingClientRect().left,top:el.getBoundingClientRect().top};el.setPointerCapture(e.pointerId);e.stopPropagation();});
+ el.addEventListener('pointermove',e=>{if(!drag||!controlMoveMode)return;const x=Math.max(0,Math.min(innerWidth-el.offsetWidth,drag.left+e.clientX-drag.x)),y=Math.max(0,Math.min(innerHeight-el.offsetHeight,drag.top+e.clientY-drag.y));el.style.left=x+'px';el.style.top=y+'px';el.style.right='auto';el.style.bottom='auto';e.stopPropagation();});
+ for(const ev of ['pointerup','pointercancel'])el.addEventListener(ev,()=>{drag=null;});
+}
+loadControlSettings();
 function setWeapon(i){weaponIndex=(i+3)%3;weaponEl.textContent=weapons[weaponIndex];ammoEl.textContent='AMMO: '+ammo[weaponIndex];weaponModels.forEach((g,n)=>g.visible=n===weaponIndex);}
 function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][weaponIndex]))return;lastShot=performance.now();sound('shot');if(ammo[weaponIndex]<=0){announce('OUT OF AMMO');return}ammo[weaponIndex]--;ammoEl.textContent='AMMO: '+ammo[weaponIndex];muzzleFlash.visible=true;setTimeout(()=>{muzzleFlash.visible=false},65);const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const targets=enemies.filter(e=>e.alive).map(e=>e.g);const hits=ray.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;while(obj.parent&&!enemies.some(e=>e.g===obj))obj=obj.parent;const enemy=enemies.find(e=>e.g===obj);if(enemy&&enemy.alive){enemy.alive=false;scene.remove(enemy.g);sound('scream');sound('hit');score++;scoreEl.textContent='SCORE: '+score;}}}
 document.querySelector('#shoot').onclick=shoot;document.querySelector('#weapon').addEventListener('click',()=>setWeapon((weaponIndex+1)%3));
