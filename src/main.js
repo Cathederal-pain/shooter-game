@@ -152,7 +152,7 @@ for(const spawn of npcSpawnRegistry)enemy(spawn);
 const pickupGroup=new THREE.Group();pickupGroup.position.set(0,0,18);scene.add(pickupGroup);box(0,1.3,0,2.3,.18,1.0,mats.dark,pickupGroup);box(-.6,1.55,0,.18,.25,.18,mats.trim,pickupGroup);
 const menu=document.querySelector('#main-menu'),hud=document.querySelector('#hud');const scoreEl=document.querySelector('#score'),ammoEl=document.querySelector('#ammo'),weaponEl=document.querySelector('#weapon');
 const msg=document.createElement('div');msg.id='message';document.body.appendChild(msg);function announce(t){msg.textContent=t;msg.classList.add('show');setTimeout(()=>msg.classList.remove('show'),2200)}
-function start(){menu.hidden=true;hud.hidden=false;active=true;intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';setWeapon(2);playerCar.trunk.rotation.x=0;pickupGroup.visible=true;for(const e of enemies){e.alive=true;e.state='wander';e.hideUntil=0;e.panicUntil=0;e.g.position.copy(e.home);e.g.scale.set(1,1,1);scene.add(e.g);}camera.position.set(0,1.35,30);player.yaw=0;player.pitch=0;announce('You park beside the school. Getting out of the car...');}
+function start(){menu.hidden=true;hud.hidden=false;active=true;intro=false;carExit=false;exitStarted=performance.now();trunkOpen=false;score=0;ammo=[300,300,300];scoreEl.textContent='SCORE: 0';ammoEl.textContent='AMMO: 300';setWeapon(2);playerCar.trunk.rotation.x=0;pickupGroup.visible=true;for(const e of enemies){e.alive=true;e.state='wander';e.hideUntil=0;e.panicUntil=0;e.g.position.copy(e.home);e.g.scale.set(1,1,1);scene.add(e.g);}currentFloor=0;camera.position.set(0,1.35,30);player.yaw=0;player.pitch=0;announce('You park beside the school. Getting out of the car...');}
 document.querySelector('#new-game').onclick=start;document.querySelector('#continue-game').onclick=()=>{if(active){menu.hidden=true;hud.hidden=false}};document.querySelector('#settings').onclick=()=>announce('Settings and control customization are coming next.');
 function setWeapon(i){weaponIndex=(i+3)%3;weaponEl.textContent=weapons[weaponIndex];ammoEl.textContent='AMMO: '+ammo[weaponIndex];weaponModels.forEach((g,n)=>g.visible=n===weaponIndex);}
 function shoot(){if(!active||!intro||performance.now()-lastShot<([650,115,300][weaponIndex]))return;lastShot=performance.now();if(ammo[weaponIndex]<=0){announce('OUT OF AMMO');return}ammo[weaponIndex]--;ammoEl.textContent='AMMO: '+ammo[weaponIndex];muzzleFlash.visible=true;setTimeout(()=>{muzzleFlash.visible=false},65);const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const targets=enemies.filter(e=>e.alive).map(e=>e.g);const hits=ray.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;while(obj.parent&&!enemies.some(e=>e.g===obj))obj=obj.parent;const enemy=enemies.find(e=>e.g===obj);if(enemy&&enemy.alive){enemy.alive=false;scene.remove(enemy.g);score++;scoreEl.textContent='SCORE: '+score;}}}
@@ -160,7 +160,26 @@ document.querySelector('#shoot').onclick=shoot;document.querySelector('#weapon')
 let lookId=null,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(!active)return;lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(lookId!==e.pointerId||!active)return;player.yaw-=(e.clientX-lastX)*.004;player.pitch=THREE.MathUtils.clamp(player.pitch-(e.clientY-lastY)*.004,-1.25,1.25);lastX=e.clientX;lastY=e.clientY});renderer.domElement.addEventListener('pointerup',()=>lookId=null);
 const joy=document.querySelector('#joystick');let moveX=0,moveZ=0;joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);const r=joy.getBoundingClientRect();moveX=(e.clientX-r.left-r.width/2)/(r.width/2);moveZ=(e.clientY-r.top-r.height/2)/(r.height/2)});joy.addEventListener('pointermove',e=>{if(!joy.hasPointerCapture(e.pointerId))return;const r=joy.getBoundingClientRect();moveX=THREE.MathUtils.clamp((e.clientX-r.left-r.width/2)/(r.width/2),-1,1);moveZ=THREE.MathUtils.clamp((e.clientY-r.top-r.height/2)/(r.height/2),-1,1)});for(const ev of ['pointerup','pointercancel'])joy.addEventListener(ev,()=>{moveX=0;moveZ=0});
 const keys=new Set();addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.key==='1')setWeapon(0);if(e.key==='2')setWeapon(1);if(e.key==='3')setWeapon(2);if(e.key===' '){e.preventDefault();shoot()}if(e.key.toLowerCase()==='e')interact()});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-function interact(){if(!active)return;if(!intro){if(!carExit){announce('Wait for the car-exit animation.');return;}const d=Math.hypot(camera.position.x,camera.position.z-33.5);if(d<5){if(!trunkOpen){trunkOpen=true;playerCar.trunk.rotation.x=-.85;announce('Trunk opened. Take your weapons.');return;}announce('You collect the shotgun, carbine and pistol.');intro=true;setWeapon(2);pickupGroup.visible=false;}else announce('Walk around to the back of your car.');return;}if(camera.position.z<-25&&Math.abs(camera.position.x)<8)announce('School entrance reached. Explore the building.');}
+let currentFloor=0;
+const stairZones=[{x:0,z:-35},{x:0,z:-62}];
+function interact(){
+ if(!active)return;
+ if(!intro){
+  if(!carExit){announce('Wait for the car-exit animation.');return;}
+  const d=Math.hypot(camera.position.x,camera.position.z-33.5);
+  if(d<5){if(!trunkOpen){trunkOpen=true;playerCar.trunk.rotation.x=-.85;announce('Trunk opened. Take your weapons.');return;}announce('You collect the shotgun, carbine and pistol.');intro=true;setWeapon(2);pickupGroup.visible=false;}
+  else announce('Walk around to the back of your car.');
+  return;
+ }
+ const stair=stairZones.find(s=>Math.hypot(camera.position.x-s.x,camera.position.z-s.z)<3.5);
+ if(stair){
+  currentFloor=currentFloor===0?1:0;
+  camera.position.y=currentFloor===0?1.7:-3.3;
+  announce(currentFloor===0?'You are on the main level.':'You are on the lower level.');
+  return;
+ }
+ if(camera.position.z<-25&&Math.abs(camera.position.x)<8)announce('School entrance reached. Explore the building.');
+}
 const use=document.createElement('button');use.id='use';use.textContent='USE';document.querySelector('#controls').appendChild(use);use.onclick=interact;
 // Axis-aligned collision checks keep the player outside parked cars and solid school walls.
 function blocked(x,z){
