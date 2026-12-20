@@ -157,6 +157,18 @@ function enemy(spawn){
   const iris=new THREE.Mesh(new THREE.SphereGeometry(.038,8,6),irisMat);iris.position.set(ex,1.98,-.408);g.add(iris);
   const pupil=new THREE.Mesh(new THREE.SphereGeometry(.019,7,5),pupilMat);pupil.position.set(ex,1.98,-.438);g.add(pupil);
  }
+ // Subtle, non-glowing facial features give each low-poly face a more human expression.
+ const browMat=new THREE.MeshLambertMaterial({color:hairColors[(index*3+style)%hairColors.length]});
+ for(const ex of [-.17,.17]){
+  const brow=new THREE.Mesh(new THREE.BoxGeometry(.17,.045,.075),browMat);
+  brow.position.set(ex,2.095,-.37);brow.rotation.z=ex<0?.08:-.08;g.add(brow);
+ }
+ const nose=new THREE.Mesh(new THREE.BoxGeometry(.095,.16,.12),skinMat);
+ nose.position.set(0,1.88,-.43);g.add(nose);
+ const mouthMat=new THREE.MeshLambertMaterial({color:'#49332c'});
+ const mouth=new THREE.Mesh(new THREE.BoxGeometry(.2,.035,.025),mouthMat);
+ mouth.position.set(0,1.69,-.405);g.add(mouth);
+
  // Seven repeatable hair silhouettes: cropped, long, curls, swept, bun, fringe and side-part.
  const hair=new THREE.Group();hair.position.set(0,2.12,0);g.add(hair);
  const cap=new THREE.Mesh(new THREE.IcosahedronGeometry(.39,style===2?1:0),hairMat);
