@@ -437,8 +437,8 @@ if(active)for(const e of enemies){if(!e.alive)continue;
     // Move toward the remembered hiding place instead of teleporting across the room.
     const hx=e.hideX-e.g.position.x,hz=e.hideZ-e.g.position.z;
     const hideDist=Math.hypot(hx,hz);
-    if(hideDist>.78){
-      const step=Math.min(1.35*dt,hideDist-.78);
+    if(hideDist>1.05){
+      const step=Math.min(1.35*dt,hideDist-1.05);
       const nx=e.g.position.x+hx/hideDist*step,nz=e.g.position.z+hz/hideDist*step;
       if(!blocked(nx,e.g.position.z,e.home.y))e.g.position.x=nx;
       if(!blocked(e.g.position.x,nz,e.home.y))e.g.position.z=nz;
