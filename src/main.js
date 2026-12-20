@@ -306,6 +306,8 @@ function sound(type){
    osc.type='sawtooth';osc.frequency.setValueAtTime(440,t);osc.frequency.linearRampToValueAtTime(660,t+.12);osc.frequency.exponentialRampToValueAtTime(95,t+.62);filter.type='bandpass';filter.frequency.value=850;filter.Q.value=2;g.gain.setValueAtTime(masterVolume*.34,t);g.gain.setValueAtTime(masterVolume*.28,t+.28);g.gain.exponentialRampToValueAtTime(.001,t+.65);osc.start(t);osc.stop(t+.66);
   }else if(type==='step'){
    osc.type='triangle';osc.frequency.setValueAtTime(72,t);osc.frequency.exponentialRampToValueAtTime(35,t+.07);g.gain.setValueAtTime(masterVolume*.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);osc.start(t);osc.stop(t+.09);
+  }else if(type==='door'){
+   osc.type='triangle';osc.frequency.setValueAtTime(105,t);osc.frequency.exponentialRampToValueAtTime(48,t+.16);filter.type='lowpass';filter.frequency.value=420;g.gain.setValueAtTime(masterVolume*.42,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);osc.start(t);osc.stop(t+.19);
   }
  }catch(e){}
 }
@@ -371,8 +373,8 @@ function interact(){
  const nearbyDoor=doors.filter(d=>!d.destroyed&&Math.abs(d.y-currentFloor*lowerY)<.2).sort((a,b)=>Math.hypot(camera.position.x-a.x,camera.position.z-a.z)-Math.hypot(camera.position.x-b.x,camera.position.z-b.z))[0];
  if(nearbyDoor&&Math.hypot(camera.position.x-nearbyDoor.x,camera.position.z-nearbyDoor.z)<2.7){
   if(nearbyDoor.locked){announce('Door locked. Shoot the door down.');}
-  else if(!nearbyDoor.open){nearbyDoor.open=true;nearbyDoor.group.rotation.y=-.95;announce('Door opened.');}
-  else{nearbyDoor.open=false;nearbyDoor.group.rotation.y=0;announce('Door closed.');}
+  else if(!nearbyDoor.open){nearbyDoor.open=true;nearbyDoor.group.rotation.y=-.95;sound('door');announce('Door opened.');}
+  else{nearbyDoor.open=false;nearbyDoor.group.rotation.y=0;sound('door');announce('Door closed.');}
   return;
  }
  // Lockers can still be opened and searched with USE.
@@ -380,14 +382,14 @@ function interact(){
  if(nearbyLocker){
   if(!nearbyLocker.open){
    nearbyLocker.open=true;
-   nearbyLocker.door.rotation.y=nearbyLocker.side*1.18;
+   nearbyLocker.door.rotation.y=nearbyLocker.side*1.18;sound('door');
    announce('Locker opened. Tap USE again to search inside.');
   }else if(!nearbyLocker.searched){
    nearbyLocker.searched=true;
    announce('You search the locker. It is empty.');
   }else{
    nearbyLocker.open=false;
-   nearbyLocker.door.rotation.y=0;
+   nearbyLocker.door.rotation.y=0;sound('door');
    announce('Locker closed.');
   }
   return;
