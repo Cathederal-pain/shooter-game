@@ -27,19 +27,19 @@ const schoolFloor=mats.concrete;
 function roomFloor(x,z,w,d,y=0){box(x,y-.12,z,w,.22,d,schoolFloor);}
 const solidWalls=[];
 const doors=[];
-function wall(x,z,w,d,h=3.2,y=1.6){
- box(x,y,z,w,h,d,mats.trim);
- solidWalls.push({x,z,y,rx:w/2+.18,rz:d/2+.18});
+function wall(x,z,w,d,h=3.2,floorY=0){
+ box(x,floorY+h/2,z,w,h,d,mats.trim);
+ solidWalls.push({x,z,y:floorY,rx:w/2+.18,rz:d/2+.18});
 }
 function room(x,z,w,d,name,y=0){
  roomFloor(x,z,w,d,y);
  // Each room has a real doorway on its south side, facing the connected hallway.
- wall(x-w/2,z,w*.0+.22,d);
- wall(x+w/2,z,.22,d);
- wall(x,z-d/2,w,.22);
+ wall(x-w/2,z,w*.0+.22,d,3.2,y);
+ wall(x+w/2,z,.22,d,3.2,y);
+ wall(x,z-d/2,w,.22,3.2,y);
  const opening=Math.min(2.8,Math.max(1.8,w*.42));
  const side=(w-opening)/2;
- if(side>.16){wall(x-(opening/2+side/2),z+d/2,side,.22);wall(x+(opening/2+side/2),z+d/2,side,.22);}
+ if(side>.16){wall(x-(opening/2+side/2),z+d/2,side,.22,3.2,y);wall(x+(opening/2+side/2),z+d/2,side,.22,3.2,y);}
  // Hinged door panel across the south-facing doorway.
  const doorWidth=Math.min(1.72,opening-.12);
  const door=new THREE.Group();
