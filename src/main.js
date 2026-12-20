@@ -149,7 +149,14 @@ function enemy(spawn){
  cyl(0,1.68,0,.16,.22,skinMat,g);
  const head=new THREE.Mesh(new THREE.IcosahedronGeometry(.43,1),skinMat);head.position.y=1.9;head.scale.set(.92,1.08,.9);g.add(head);
  const jaw=new THREE.Mesh(new THREE.BoxGeometry(.46,.22,.34),skinMat);jaw.position.set(0,1.62,-.22);g.add(jaw);
- for(const ex of [-.17,.17]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),mats.eye);eye.position.set(ex,1.98,-.36);g.add(eye);}
+ const eyeWhite=new THREE.MeshLambertMaterial({color:'#e4dfd2'});
+ const irisMat=new THREE.MeshLambertMaterial({color:['#5b4635','#526b78','#66734b','#493a32'][(index*3)%4]});
+ const pupilMat=new THREE.MeshBasicMaterial({color:'#171515'});
+ for(const ex of [-.17,.17]){
+  const white=new THREE.Mesh(new THREE.SphereGeometry(.078,8,6),eyeWhite);white.scale.set(1,.72,.55);white.position.set(ex,1.98,-.365);g.add(white);
+  const iris=new THREE.Mesh(new THREE.SphereGeometry(.038,8,6),irisMat);iris.position.set(ex,1.98,-.408);g.add(iris);
+  const pupil=new THREE.Mesh(new THREE.SphereGeometry(.019,7,5),pupilMat);pupil.position.set(ex,1.98,-.438);g.add(pupil);
+ }
  // Seven repeatable hair silhouettes: cropped, long, curls, swept, bun, fringe and side-part.
  const hair=new THREE.Group();hair.position.set(0,2.12,0);g.add(hair);
  const cap=new THREE.Mesh(new THREE.IcosahedronGeometry(.39,style===2?1:0),hairMat);
