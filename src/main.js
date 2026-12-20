@@ -13,11 +13,11 @@ function label(text,x,y,z){const c=document.createElement('canvas');c.width=512;
 box(0,-.18,0,180,.3,180,mats.grass);box(0,-.02,10,76,.12,94,mats.asphalt);
 for(let x=-34;x<=34;x+=6){box(x,.045,10,.12,.025,80,mats.yellow);}
 // School footprint: three storeys, long central facade, two wings, readable window rhythm.
-box(0,7,-48,72,14,30,mats.brick);box(0,14.2,-48,74,.5,31,mats.trim);
+box(0,14.2,-48,74,.5,31,mats.trim);box(0,0,-48,72,.35,30,mats.concrete);box(0,7,-63.35,72,14,.7,mats.brick);box(-35.65,7,-48,.7,14,30,mats.brick);box(35.65,7,-48,.7,14,30,mats.brick);box(-20,7,-33.35,32,14,.7,mats.brick);box(20,7,-33.35,32,14,.7,mats.brick);
 box(-27,7,-25,18,14,18,mats.brick);box(27,7,-25,18,14,18,mats.brick);
 for(let floor=0;floor<3;floor++){const y=3+floor*4.25;for(let x=-33;x<=33;x+=5.5){box(x,y,-32,.12,2.3,.16,mats.trim);box(x,y,-32,.12,2.1,.12,mats.trim);const win=box(x,y,-32,.12,2.1,.12,mats.glass);win.rotation.y=.03;}}
 for(let floor=0;floor<3;floor++){const y=3+floor*4.25;for(let x=-33;x<=33;x+=5.5)box(x,y,-63,.12,2.3,.16,mats.trim);}
-box(0,3,-32,8,6,.8,mats.trim);box(0,3,-31.5,6.8,5.2,.12,mats.glass);label('MAIN ENTRANCE',0,8,-31.35);
+for(const x of [-3.8,3.8])box(x,3,-32.85,.25,6,.35,mats.trim);box(0,6,-32.85,8,.25,.35,mats.trim);label('MAIN ENTRANCE',0,8,-31.35);
 box(0,1.5,-27,12,.3,9,mats.concrete);for(let x of [-5,5])box(x,2,-30,.25,4,.25,mats.trim);
 // Front garden beds, walkway, lamps, trees.
 box(-20,.1,-18,13,.25,5,mats.wood);box(20,.1,-18,13,.25,5,mats.wood);
@@ -54,12 +54,10 @@ const use=document.createElement('button');use.id='use';use.textContent='USE';do
 function blocked(x,z){
   if(x < -38 || x > 38 || z < -65 || z > 70) return true;
   for(const o of vehicleObstacles){if(Math.abs(x-o.x)<o.rx && Math.abs(z-o.z)<o.rz)return true;}
-  // Main school exterior footprint; front entrance has a central doorway.
-  if(z < -32.9 && z > -64.5 && Math.abs(x)<36){
-    if(!(z>-34.5 && Math.abs(x)<3.7)) return true;
-  }
-  // Keep movement within the school's interior footprint.
-  if(z < -34.5 && z > -63.5 && (Math.abs(x)>33.2)) return true;
+  // Collision is applied to the actual school perimeter, not the whole interior.
+  if(z < -32.9 && z > -33.9 && Math.abs(x)>4) return true;
+  if(z < -63.0 && z > -64.2) return true;
+  if(z < -33.5 && z > -63.0 && (x < -35 || x > 35)) return true;
   return false;
 }
 let last=performance.now();function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.04);last=now;if(active){camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0);if(!carExit){const t=THREE.MathUtils.clamp((now-exitStarted)/2200,0,1);camera.position.set(2.5*t,1.7,30+Math.sin(t*Math.PI)*.25);if(t>=1){carExit=true;announce('Go to the trunk. Tap USE to open it, then USE again to collect your weapons.');}}else{const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveZ;const str=(keys.has('d')?1:0)-(keys.has('a')?1:0)+moveX;const speed=7;const nx=camera.position.x+(Math.sin(player.yaw)*f+Math.cos(player.yaw)*str)*speed*dt;const nz=camera.position.z+(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*str)*speed*dt;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz;if(!intro)pickupGroup.rotation.y=Math.sin(now*.001)*.025;}}
