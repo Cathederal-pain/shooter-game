@@ -434,8 +434,20 @@ if(active)for(const e of enemies){if(!e.alive)continue;
     if(spot&&Math.hypot(spot.x-e.g.position.x,spot.z-e.g.position.z)<7){e.hideX=spot.x;e.hideZ=spot.z;}else{e.hideX=e.g.position.x;e.hideZ=e.g.position.z;}
   }
   if(e.state==='hide'){
-    // Crouch beneath a nearby classroom desk and remember that exact hiding place.
-    e.g.scale.y=.34;e.g.position.x=e.hideX;e.g.position.z=e.hideZ;e.g.position.y=e.home.y;
+    // Move toward the remembered hiding place instead of teleporting across the room.
+    const hx=e.hideX-e.g.position.x,hz=e.hideZ-e.g.position.z;
+    const hideDist=Math.hypot(hx,hz);
+    if(hideDist>.78){
+      const step=Math.min(1.35*dt,hideDist-.78);
+      const nx=e.g.position.x+hx/hideDist*step,nz=e.g.position.z+hz/hideDist*step;
+      if(!blocked(nx,e.g.position.z,e.home.y))e.g.position.x=nx;
+      if(!blocked(e.g.position.x,nz,e.home.y))e.g.position.z=nz;
+      e.g.rotation.y=Math.atan2(hx,hz);
+      e.g.scale.y=1;
+    }else{
+      e.g.scale.y=.34;
+      e.g.position.y=e.home.y;
+    }
     if(dist>22&&now>=e.hideCheckAt){e.hideCheckAt=now+10000;if(Math.random()<.1){e.state='wander';e.g.scale.y=1;}}
     continue;
   }
