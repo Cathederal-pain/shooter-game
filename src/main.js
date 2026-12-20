@@ -30,7 +30,7 @@ const carColors=['#526a83','#8b443a','#c4c2b8','#48514b','#9a805b','#405e68','#6
 for(let row=0;row<5;row++)for(let col=0;col<9;col++){const x=-30+col*7.5,z=30+row*12;if(row===0&&col===4){playerCar=car(x,z,'#303d50');}else {const parked=car(x,z,carColors[(row*9+col)%carColors.length]);vehicleObstacles.push({x,z,rx:2.6,rz:3.9});}}
 const player={x:0,z:18,yaw:0,pitch:0,speed:0};camera.position.set(0,1.7,18);
 let active=false,intro=false,weaponIndex=2,score=0,ammo=[300,300,300],lastShot=0,carExit=false,exitStarted=0,trunkOpen=false;const weapons=['SHOTGUN','CARBINE','PISTOL'];
-const enemies=[];function alien(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(0,1.05,0,.42,1.25,mats.alien,g);const head=new THREE.Mesh(new THREE.SphereGeometry(.43,10,8),mats.alien);head.position.y=1.9;g.add(head);for(let ex of [-.17,.17]){const e=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),mats.eye);e.position.set(ex,1.98,-.36);g.add(e)}for(let sx of [-.48,.48])box(sx,1.05,0,.18,.9,.2,mats.alien,g);enemies.push({g,alive:true,home:new THREE.Vector3(x,0,z),phase:Math.random()*6});}
+const enemies=[];function alien(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(0,1.05,0,.42,1.25,mats.alien,g);const head=new THREE.Mesh(new THREE.SphereGeometry(.43,10,8),mats.alien);head.position.y=1.9;g.add(head);for(let ex of [-.17,.17]){const e=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),mats.eye);e.position.set(ex,1.98,-.36);g.add(e)}for(let sx of [-.48,.48])box(sx,1.05,0,.18,.9,.2,mats.alien,g);enemies.push({g,alive:true,home:new THREE.Vector3(x,0,z),phase:Math.random()*6,state:'wander',hideUntil:0});}
 for(let i=0;i<16;i++)alien(-25+(i%4)*16,-42-Math.floor(i/4)*7);
 // Simple interior rooms and corridor visible through entrance; modular room bays spaced to avoid overlaps.
 const inside=mats.concrete;box(0,.0,-48,68,.18,29,inside);box(0,14.3,-48,68,.25,29,mats.trim);
@@ -63,6 +63,16 @@ function blocked(x,z){
   return false;
 }
 let last=performance.now();function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.04);last=now;if(active){camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0);if(!carExit){const t=THREE.MathUtils.clamp((now-exitStarted)/2200,0,1);camera.position.set(2.5*t,1.7,30+Math.sin(t*Math.PI)*.25);if(t>=1){carExit=true;announce('Go to the trunk. Tap USE to open it, then USE again to collect your weapons.');}}else if(intro){const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveZ;const str=(keys.has('d')?1:0)-(keys.has('a')?1:0)+moveX;const speed=7;const nx=camera.position.x+(Math.sin(player.yaw)*f+Math.cos(player.yaw)*str)*speed*dt;const nz=camera.position.z+(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*str)*speed*dt;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz;}else{camera.position.set(0,1.7,18);pickupGroup.rotation.y=Math.sin(now*.001)*.025;}}
-for(const e of enemies){if(!e.alive)continue;e.g.position.x=e.home.x+Math.sin(now*.00035+e.phase)*.7;e.g.position.z=e.home.z+Math.cos(now*.0003+e.phase)*.7;}
+for(const e of enemies){if(!e.alive)continue;
+  const dx=e.g.position.x-camera.position.x,dz=e.g.position.z-camera.position.z,dist=Math.hypot(dx,dz);
+  if(dist<9&&e.state==='wander'){e.state=Math.random()<.45?'hide':'flee';e.hideUntil=now+7000;}
+  if(e.state==='hide'){
+    if(now<e.hideUntil){e.g.position.x=e.home.x+Math.sin(e.phase)*.15;e.g.position.z=e.home.z+Math.cos(e.phase)*.15;continue;}
+    if(dist>18&&Math.random()<.1)e.state='wander';else {e.hideUntil=now+2500;continue;}
+  }
+  if(e.state==='flee'&&dist>22)e.state='wander';
+  if(e.state==='flee'&&dist>0.1){e.g.position.x+=dx/dist*2.1*dt;e.g.position.z+=dz/dist*2.1*dt;}
+  else if(e.state==='wander'){e.g.position.x=e.home.x+Math.sin(now*.00035+e.phase)*.7;e.g.position.z=e.home.z+Math.cos(now*.0003+e.phase)*.7;}
+}
 renderer.render(scene,camera)}requestAnimationFrame(tick);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
