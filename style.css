@@ -7,7 +7,7 @@
 .settings-card{width:min(440px,94vw);max-height:90vh;overflow:auto;background:#171522;border:1px solid #9d83c7;border-radius:16px;padding:22px;box-shadow:0 14px 50px #000b}
 .settings-card h2{margin:0 0 20px;letter-spacing:.18em}
 .settings-card>label{display:flex;flex-direction:column;gap:8px;margin:16px 0;color:#e6e0f2;font-size:14px}
-.settings-card input[type=range]{width:100%;accent-color:#a879dc}
+.settings-card input[type=range]{width:100%;accent-color:#a879dc}.settings-card select{width:100%;padding:11px;background:#242033;color:#eee;border:1px solid #786795;border-radius:8px;font-weight:700}
 .settings-card .toggle-row{flex-direction:row;align-items:center}
 .settings-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 .settings-actions button{flex:1;min-width:90px;padding:12px 10px;font-size:12px}
