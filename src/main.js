@@ -35,7 +35,7 @@ room(29,-75,18,12,'CLASSROOMS');
 room(21,-57,23,15,'CLASSROOMS');
 room(21,-39,23,15,'CLASSROOMS');
 room(21,-21,23,15,'CLASSROOMS');
-room(0,-17,18,12,'MAIN ENTRY');
+corridor(0,-17,18,12);
 room(0,-31,18,12,'CENTRAL HALL');
 room(0,-65,18,12,'CLASSROOM HALL');
 room(42,-53,18,24,'GYM / ACTIVITY');
@@ -82,12 +82,10 @@ function interact(){if(!active)return;if(!intro){if(!carExit){announce('Wait for
 const use=document.createElement('button');use.id='use';use.textContent='USE';document.querySelector('#controls').appendChild(use);use.onclick=interact;
 // Axis-aligned collision checks keep the player outside parked cars and solid school walls.
 function blocked(x,z){
-  if(x < -38 || x > 38 || z < -65 || z > 70) return true;
+  if(x < -52 || x > 56 || z < -88 || z > 70) return true;
   for(const o of vehicleObstacles){if(Math.abs(x-o.x)<o.rx && Math.abs(z-o.z)<o.rz)return true;}
-  // Collision is applied to the actual school perimeter, not the whole interior.
-  if(z < -32.9 && z > -33.9 && Math.abs(x)>4) return true;
-  if(z < -63.0 && z > -64.2) return true;
-  if(z < -33.5 && z > -63.0 && (x < -35 || x > 35)) return true;
+  // Keep movement within the new blueprint footprint; preserve the south entrance opening.
+  if(z < -82 && z > -16 && (x < -40 || x > 52)) return true;
   return false;
 }
 let last=performance.now();function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.04);last=now;if(active){camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0);if(!carExit){const t=THREE.MathUtils.clamp((now-exitStarted)/2200,0,1);camera.position.set(2.5*t,1.7,30+Math.sin(t*Math.PI)*.25);if(t>=1){carExit=true;announce('Go to the trunk. Tap USE to open it, then USE again to collect your weapons.');}}else{const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveZ;const str=(keys.has('d')?1:0)-(keys.has('a')?1:0)+moveX;const speed=7;const nx=camera.position.x+(Math.sin(player.yaw)*f+Math.cos(player.yaw)*str)*speed*dt;const nz=camera.position.z+(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*str)*speed*dt;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz;if(!intro)pickupGroup.rotation.y=Math.sin(now*.001)*.025;}}
